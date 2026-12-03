@@ -59,3 +59,11 @@ docker compose down
 - 解析：DNS A 记录（@ 和 www）指向 43.155.26.57
 - HTTPS：Caddy 反向代理到 nginx 容器，Let's Encrypt 证书自动签发和续期
 - 成果：https://yangshengkai.com 已上线，地址栏带锁
+
+
+
+## 项目 04：部署 AI 聊天站（2026-12-04）
+- 应用：NextChat（Docker 容器）+ DeepSeek API
+- 地址：https://ai.yangshengkai.com
+- 部署：子域名 A 记录指向服务器，Caddy 反向代理到 NextChat 容器（内网 3000 端口），证书自动签发
+- 密钥管理：API Key 和访问密码只存服务器的 .env 文件，.gitignore 忽略，绝不进 Git 仓库
