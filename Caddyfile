@@ -1,0 +1,3 @@
+yangshengkai.com, www.yangshengkai.com {
+	reverse_proxy my-site:80
+}
