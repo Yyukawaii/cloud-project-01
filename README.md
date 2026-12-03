@@ -5,20 +5,20 @@
 
 ## 成果
 
-- 浏览器打开 http://localhost:8080，能看到“你好，我是 sk”
-- `docker compose ps` 显示 `my-first-site` 状态 Up，`8080->80`
-- 镜像：`nginx:alpine`，容器名：`my-first-site`
+* 浏览器打开 http://localhost:8080，能看到“你好，我是 sk”
+* `docker compose ps` 显示 `my-first-site` 状态 Up，`8080->80`
+* 镜像：`nginx:alpine`，容器名：`my-first-site`
 
 ## 环境
 
-- Windows + PowerShell 5.1
-- Docker 29.10.1、Docker Compose v5.8.1、Git 2.56.1
-- 项目位置（用户电脑）：`D:\AI\muse\project1\cloud-project-01`
+* Windows + PowerShell 5.1
+* Docker 29.10.1、Docker Compose v5.8.1、Git 2.56.1
+* 项目位置（用户电脑）：`D:\\AI\\muse\\project1\\cloud-project-01`
 
 ## 怎么运行
 
 ```powershell
-cd "D:\AI\muse\project1\cloud-project-01"
+cd "D:\\AI\\muse\\project1\\cloud-project-01"
 docker compose up -d
 docker compose ps
 # 浏览器打开 http://localhost:8080
@@ -28,9 +28,9 @@ docker compose down
 
 ## 我学到的
 
-- Docker 镜像 / 容器 / 端口映射（8080:80）是什么
-- volumes 挂载：`./html:/usr/share/nginx/html:ro`，改本地 html 保存后，浏览器 Ctrl+F5 刷新就能看到变化，不用重启容器
-- `docker compose up -d / ps / logs / down` 的用法
+* Docker 镜像 / 容器 / 端口映射（8080:80）是什么
+* volumes 挂载：`./html:/usr/share/nginx/html:ro`，改本地 html 保存后，浏览器 Ctrl+F5 刷新就能看到变化，不用重启容器
+* `docker compose up -d / ps / logs / down` 的用法
 
 ## 遇到的问题和解决办法
 
@@ -40,7 +40,7 @@ docker compose down
 
 ## 还差一行就收尾
 
-第一张卡片“我部署过的 AI 工具”：把你部署过的工具名字告诉 Muse，替换掉下面这行占位文字即可（文件：`html\index.html`，保存后 Ctrl+F5，不用重启容器）：
+第一张卡片“我部署过的 AI 工具”：把你部署过的工具名字告诉 Muse，替换掉下面这行占位文字即可（文件：`html\\index.html`，保存后 Ctrl+F5，不用重启容器）：
 
 ```html
 <li>把你部署过的工具名字填到这里</li><li>例：Ollama / Open WebUI</li>
@@ -49,3 +49,12 @@ docker compose down
 ## 截图
 
 把成功打开页面的截图放到这里。
+
+
+
+\## 项目 02：部署上云（2026-12-03）
+
+\- 服务器：腾讯云轻量，中国香港，2核2G，Ubuntu 22.04
+
+\- 公网地址：http://43.155.26.57:8080
+
