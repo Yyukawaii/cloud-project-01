@@ -18,6 +18,16 @@ services:
       - caddy_config:/config
     depends_on:
       - my-site
+      - nextchat
+    restart: unless-stopped
+
+  nextchat:
+    image: yidadaa/chatgpt-next-web:latest
+    container_name: my-nextchat
+    env_file:
+      - .env
+    environment:
+      - DEEPSEEK_URL=https://api.deepseek.com
     restart: unless-stopped
 
 volumes:

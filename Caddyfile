@@ -1,3 +1,7 @@
 yangshengkai.com, www.yangshengkai.com {
 	reverse_proxy my-site:80
 }
+
+ai.yangshengkai.com {
+	reverse_proxy nextchat:3000
+}
