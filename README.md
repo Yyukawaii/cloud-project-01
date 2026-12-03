@@ -38,7 +38,6 @@ docker compose down
 2. **Docker Desktop 左下角 Engine stopped，running 几秒又停**：原因是 Windows 的 Virtual Machine Platform 功能没开。管理员 PowerShell 跑 `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform`，顺手再开 `Microsoft-Windows-Subsystem-Linux`，然后重启整个 Windows（只重启 Docker Desktop 没用）。
 3. **8080 端口被占（备用）**：把 `docker-compose.yml` 里的 `"8080:80"` 改成 `"8081:80"`，先 `docker compose down` 再 `up -d`，打开 http://localhost:8081。
 
-## 
 
 ## 截图
 
@@ -46,15 +45,17 @@ docker compose down
 
 
 
-
-
-
-
 ## 项目 02：部署上云（2026-12-03）
-
-
 
 - 服务器：腾讯云轻量，中国香港，2核2G，Ubuntu 22.04
 
 - 公网地址：http://43.155.26.57:8080
 
+
+
+## 项目 03：绑定域名 + HTTPS（2026-12-03）
+
+- 域名：yangshengkai.com（腾讯云注册，88 元/年）
+- 解析：DNS A 记录（@ 和 www）指向 43.155.26.57
+- HTTPS：Caddy 反向代理到 nginx 容器，Let's Encrypt 证书自动签发和续期
+- 成果：https://yangshengkai.com 已上线，地址栏带锁
