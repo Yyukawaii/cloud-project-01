@@ -19,103 +19,103 @@ state = {"model": None, "chunks": [], "vectors": None}
 
 
 def chunk_text(text, source):
-"""把一篇 markdown 笔记切成小块：先按标题分段，段内再按长度合并"""
-chunks = []
-heading = ""
-buf = ""
-for line in text.splitlines():
-if line.startswith("#"):
-if buf.strip():
-chunks.append({"source": source, "heading": heading, "text": buf.strip()})
-buf = ""
-heading = line.lstrip("# ").strip()
-else:
-buf += line + "\n"
-if len(buf) >= 500:
-chunks.append({"source": source, "heading": heading, "text": buf.strip()})
-buf = ""
-if buf.strip():
-chunks.append({"source": source, "heading": heading, "text": buf.strip()})
-return [c for c in chunks if len(c["text"]) >= 30]
+    """把一篇 markdown 笔记切成小块：先按标题分段，段内再按长度合并"""
+    chunks = []
+    heading = ""
+    buf = ""
+    for line in text.splitlines():
+        if line.startswith("#"):
+            if buf.strip():
+                chunks.append({"source": source, "heading": heading, "text": buf.strip()})
+                buf = ""
+            heading = line.lstrip("# ").strip()
+        else:
+            buf += line + "\n"
+            if len(buf) >= 500:
+                chunks.append({"source": source, "heading": heading, "text": buf.strip()})
+                buf = ""
+    if buf.strip():
+        chunks.append({"source": source, "heading": heading, "text": buf.strip()})
+    return [c for c in chunks if len(c["text"]) >= 30]
 
 
 def build_index():
-"""读取全部笔记，切块并向量化，存进内存"""
-from fastembed import TextEmbedding
-if state["model"] is None:
-state["model"] = TextEmbedding(model_name="BAAI/bge-small-zh-v1.5", cache_dir=CACHE_DIR)
-all_chunks = []
-for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
-with open(path, encoding="utf-8") as f:
-all_chunks.extend(chunk_text(f.read(), os.path.basename(path)))
-state["chunks"] = all_chunks
-if all_chunks:
-texts = [c["heading"] + "\n" + c["text"] for c in all_chunks]
-vecs = np.array(list(state["model"].embed(texts)), dtype=np.float32)
-vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
-state["vectors"] = vecs
-else:
-state["vectors"] = None
-print(f"索引完成：{len(all_chunks)} 个片段", flush=True)
+    """读取全部笔记，切块并向量化，存进内存"""
+    from fastembed import TextEmbedding
+    if state["model"] is None:
+        state["model"] = TextEmbedding(model_name="BAAI/bge-small-zh-v1.5", cache_dir=CACHE_DIR)
+    all_chunks = []
+    for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
+        with open(path, encoding="utf-8") as f:
+            all_chunks.extend(chunk_text(f.read(), os.path.basename(path)))
+    state["chunks"] = all_chunks
+    if all_chunks:
+        texts = [c["heading"] + "\n" + c["text"] for c in all_chunks]
+        vecs = np.array(list(state["model"].embed(texts)), dtype=np.float32)
+        vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+        state["vectors"] = vecs
+    else:
+        state["vectors"] = None
+    print(f"索引完成：{len(all_chunks)} 个片段", flush=True)
 
 
 @app.on_event("startup")
 def startup():
-os.makedirs(NOTES_DIR, exist_ok=True)
-os.makedirs(CACHE_DIR, exist_ok=True)
-build_index()
+    os.makedirs(NOTES_DIR, exist_ok=True)
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    build_index()
 
 
 @app.get("/health")
 def health():
-return {"status": "ok", "chunks": len(state["chunks"])}
+    return {"status": "ok", "chunks": len(state["chunks"])}
 
 
 class ChatRequest(BaseModel):
-code: str
-question: str
+    code: str
+    question: str
 
 
 @app.post("/api/chat")
 async def chat(req: ChatRequest):
-if not ACCESS_CODE or req.code!= ACCESS_CODE:
-return {"error": "访问密码不对"}
-if state["vectors"] is None:
-return {"error": "笔记还没传上来，或者索引是空的"}
-# 1) 把问题向量化，和每个片段算余弦相似度，取最像的 TOP_K 段
-qvec = np.array(list(state["model"].embed([req.question]))[0], dtype=np.float32)
-qvec /= np.linalg.norm(qvec)
-scores = state["vectors"] @ qvec
-top_idx = np.argsort(scores)[::-1][:TOP_K]
-picked = [state["chunks"][i] for i in top_idx]
-context = "\n\n".join(
-f"\n{c['text']}" for c in picked
-)
-# 2) 带着片段问 DeepSeek
-prompt = (
-"你是杨胜凯的学习笔记助手。下面是从他的笔记里检索到的相关片段，"
-"请优先依据这些片段回答问题；如果片段里没有答案，就直说笔记里没记，不要编造。"
-"用中文回答，简洁清楚。\n\n" + context
-)
-async with httpx.AsyncClient(timeout=60) as client:
-resp = await client.post(
-"https://api.deepseek.com/chat/completions",
-headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}"},
-json={
-"model": "deepseek-chat",
-"messages": [
-{"role": "system", "content": prompt},
-{"role": "user", "content": req.question},
-],
-},
-)
-data = resp.json()
-if "choices" not in data:
-return {"error": f"DeepSeek 调用失败：{data}"}
-return {
-"answer": data["choices"][0]["message"]["content"],
-"sources": [f"{c['source']} · {c['heading']}" for c in picked],
-}
+    if not ACCESS_CODE or req.code != ACCESS_CODE:
+        return {"error": "访问密码不对"}
+    if state["vectors"] is None:
+        return {"error": "笔记还没传上来，或者索引是空的"}
+    # 1) 把问题向量化，和每个片段算余弦相似度，取最像的 TOP_K 段
+    qvec = np.array(list(state["model"].embed([req.question]))[0], dtype=np.float32)
+    qvec /= np.linalg.norm(qvec)
+    scores = state["vectors"] @ qvec
+    top_idx = np.argsort(scores)[::-1][:TOP_K]
+    picked = [state["chunks"][i] for i in top_idx]
+    context = "\n\n".join(
+        "【出自 " + c["source"] + " · " + c["heading"] + "】\n" + c["text"] for c in picked
+    )
+    # 2) 带着片段问 DeepSeek
+    prompt = (
+        "你是杨胜凯的学习笔记助手。下面是从他的笔记里检索到的相关片段，"
+        "请优先依据这些片段回答问题；如果片段里没有答案，就直说笔记里没记，不要编造。"
+        "用中文回答，简洁清楚。\n\n" + context
+    )
+    async with httpx.AsyncClient(timeout=60) as client:
+        resp = await client.post(
+            "https://api.deepseek.com/chat/completions",
+            headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}"},
+            json={
+                "model": "deepseek-chat",
+                "messages": [
+                    {"role": "system", "content": prompt},
+                    {"role": "user", "content": req.question},
+                ],
+            },
+        )
+    data = resp.json()
+    if "choices" not in data:
+        return {"error": f"DeepSeek 调用失败：{data}"}
+    return {
+        "answer": data["choices"][0]["message"]["content"],
+        "sources": [f"{c['source']} · {c['heading']}" for c in picked],
+    }
 
 
 PAGE = """<!DOCTYPE html>
@@ -135,7 +135,7 @@ button{margin-top:10px;background:#2563eb;color:#fff;border:0;padding:10px 22px;
 </style>
 </head>
 <body>
-<h1>📚 我的笔记问答</h1>
+<h1>我的笔记问答</h1>
 <div class="card">
 <input id="code" type="password" placeholder="访问密码（和 AI 站同一个）">
 <textarea id="q" rows="3" placeholder="问问你的笔记，比如：项目 05 的自动部署是怎么实现的？" style="margin-top:10px"></textarea>
@@ -149,16 +149,16 @@ button{margin-top:10px;background:#2563eb;color:#fff;border:0;padding:10px 22px;
 const codeEl=document.getElementById('code');
 codeEl.value=localStorage.getItem('rag_code')||'';
 async function ask(){
-const code=codeEl.value.trim(), question=document.getElementById('q').value.trim();
-if(!code||!question){alert('密码和问题都要填');return}
-localStorage.setItem('rag_code',code);
-const out=document.getElementById('out'), ans=document.getElementById('answer'), src=document.getElementById('sources');
-out.style.display='block'; ans.textContent='思考中……'; src.textContent='';
-const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,question})});
-const d=await r.json();
-if(d.error){ans.textContent='出错了：'+d.error;return}
-ans.textContent=d.answer;
-src.textContent='参考片段：'+d.sources.join('；');
+  const code=codeEl.value.trim(), question=document.getElementById('q').value.trim();
+  if(!code||!question){alert('密码和问题都要填');return}
+  localStorage.setItem('rag_code',code);
+  const out=document.getElementById('out'), ans=document.getElementById('answer'), src=document.getElementById('sources');
+  out.style.display='block'; ans.textContent='思考中……'; src.textContent='';
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,question})});
+  const d=await r.json();
+  if(d.error){ans.textContent='出错了：'+d.error;return}
+  ans.textContent=d.answer;
+  src.textContent='参考片段：'+d.sources.join('；');
 }
 </script>
 </body>
@@ -167,4 +167,4 @@ src.textContent='参考片段：'+d.sources.join('；');
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-return PAGE
+    return PAGE
