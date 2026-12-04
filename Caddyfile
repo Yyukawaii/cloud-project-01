@@ -9,3 +9,7 @@ ai.yangshengkai.com {
 status.yangshengkai.com {
 	reverse_proxy uptime-kuma:3001
 }
+
+ask.yangshengkai.com {
+	reverse_proxy rag:8000
+}

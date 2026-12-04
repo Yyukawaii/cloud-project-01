@@ -19,6 +19,7 @@ services:
       - my-site
       - nextchat
       - uptime-kuma
+      - rag
     restart: unless-stopped
 
   nextchat:
@@ -35,6 +36,16 @@ services:
     container_name: my-uptime-kuma
     volumes:
       - kuma_data:/app/data
+    restart: unless-stopped
+
+  rag:
+    build: ./rag
+    image: ysk-rag:1.0
+    container_name: my-rag
+    env_file:
+      - .env
+    volumes:
+      - ./rag-data:/data
     restart: unless-stopped
 
 volumes:
