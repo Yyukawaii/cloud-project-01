@@ -98,3 +98,11 @@ docker compose down
 - 原理：笔记切块（当前 34 个片段）→ 本地模型 bge-small-zh 向量化 → 提问时用余弦相似度检索最相关的 4 段 → 交给 DeepSeek 依据片段回答并列出出处；笔记里没记的会直说没记，不编造
 - 实现：手写的 FastAPI 程序（rag/app.py），自建镜像 ysk-rag:1.0；笔记数据只放服务器 rag-data/ 文件夹（不进仓库），加新笔记后重启 rag 容器即可重建索引
 - 语料：项目 01~07 复盘笔记，课程笔记可后续加入
+
+
+
+## 项目 09：私有镜像仓库（2026-12-05）
+- 地址：https://registry.yangshengkai.com，官方 registry:2 容器，htpasswd 账号密码认证，镜像数据存 registry_data 卷；密码文件在服务器 registry-auth/（已 gitignore）
+- 打通镜像分发：本地 build 的 ysk-nav 推入仓库后，服务器 pull 下来的镜像 ID（fbd05bd3c491）与本地、仓库 digest 三方一致——从此"一处构建，处处同一镜像"
+- 导航站已改用仓库镜像并完成第一次正经发版：ysk-nav:1.1（改网页 → 本地 build → push 仓库 → Compose 改版本号 → git push 自动部署拉新版）
+- 踩坑：build 要在根目录（Dockerfile 所在层）；git add . 只收当前目录以下；push 遇超时/EOF 直接重推，分层续传只补缺层
