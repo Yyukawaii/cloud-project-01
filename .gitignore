@@ -1,3 +1,4 @@
 .env
 deploy.log
 rag-data/
+registry-auth/

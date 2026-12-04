@@ -13,3 +13,7 @@ status.yangshengkai.com {
 ask.yangshengkai.com {
 	reverse_proxy rag:8000
 }
+
+registry.yangshengkai.com {
+	reverse_proxy registry:5000
+}
