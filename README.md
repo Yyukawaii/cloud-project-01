@@ -75,3 +75,11 @@ docker compose down
 - 日志：deploy.log 记录每次部署的时间和提交号，出问题先看它
 - 前置：ubuntu 已加入 docker 用户组，脚本能无人值守地运行 docker
 - 效果：本地 push 后约 1 分钟网站自动更新，不再登录服务器手动 pull
+
+
+
+## 项目 06：监控与备份（2026-12-04）
+- 监控：Uptime Kuma v2，https://status.yangshengkai.com，每分钟检测导航站和 AI 聊天站，面板显示可用率、响应时间和证书有效期
+- 部署：status 子域名 A 记录 + Caddy 反向代理到监控容器（内网 3001 端口），数据存 kuma_data 数据卷
+- 备份：backup.sh 由 cron 每周日凌晨 3 点自动运行，把项目文件（含服务器独有的 .env）和 Caddy 证书数据卷打包到 ~/backups，只保留最近 28 天
+- 边界：备份与服务器同机，只防误删误改；防服务器本身出事需要异地副本（待办）
