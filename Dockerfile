@@ -1,12 +1,9 @@
-# 项目 08：RAG 问答应用的镜像
-FROM python:3.12-slim
+# 项目 07：亲手造的导航站镜像
+# 以官方 nginx 为地基，把自己的网页烤进镜像里
+FROM nginx:alpine
 
-WORKDIR /app
+LABEL maintainer="sk" description="杨胜凯的个人导航站镜像"
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY html/ /usr/share/nginx/html/
 
-COPY app.py .
-
-EXPOSE 8000
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE 80
