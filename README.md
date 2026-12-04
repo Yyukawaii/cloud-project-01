@@ -67,3 +67,11 @@ docker compose down
 - 地址：https://ai.yangshengkai.com
 - 部署：子域名 A 记录指向服务器，Caddy 反向代理到 NextChat 容器（内网 3000 端口），证书自动签发
 - 密钥管理：API Key 和访问密码只存服务器的 .env 文件，.gitignore 忽略，绝不进 Git 仓库
+
+
+
+## 项目 05：自动部署（2026-12-04）
+- 机制：服务器 cron 每分钟运行 deploy.sh，发现 Gitee 有新提交就自动 git pull + docker compose up -d + 重启 Caddy
+- 日志：deploy.log 记录每次部署的时间和提交号，出问题先看它
+- 前置：ubuntu 已加入 docker 用户组，脚本能无人值守地运行 docker
+- 效果：本地 push 后约 1 分钟网站自动更新，不再登录服务器手动 pull
