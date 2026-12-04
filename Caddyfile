@@ -5,3 +5,7 @@ yangshengkai.com, www.yangshengkai.com {
 ai.yangshengkai.com {
 	reverse_proxy nextchat:3000
 }
+
+status.yangshengkai.com {
+	reverse_proxy uptime-kuma:3001
+}

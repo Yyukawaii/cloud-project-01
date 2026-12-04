@@ -19,6 +19,7 @@ services:
     depends_on:
       - my-site
       - nextchat
+      - uptime-kuma
     restart: unless-stopped
 
   nextchat:
@@ -30,6 +31,14 @@ services:
       - DEEPSEEK_URL=https://api.deepseek.com
     restart: unless-stopped
 
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: my-uptime-kuma
+    volumes:
+      - kuma_data:/app/data
+    restart: unless-stopped
+
 volumes:
   caddy_data:
   caddy_config:
+  kuma_data:
