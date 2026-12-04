@@ -83,3 +83,10 @@ docker compose down
 - 部署：status 子域名 A 记录 + Caddy 反向代理到监控容器（内网 3001 端口），数据存 kuma_data 数据卷
 - 备份：backup.sh 由 cron 每周日凌晨 3 点自动运行，把项目文件（含服务器独有的 .env）和 Caddy 证书数据卷打包到 ~/backups，只保留最近 28 天
 - 边界：备份与服务器同机，只防误删误改；防服务器本身出事需要异地副本（待办）
+
+
+
+## 项目 07：Dockerfile 自建镜像（2026-12-04）
+- 写 Dockerfile：FROM nginx:alpine + COPY 把网页烤进镜像，配 .dockerignore 排除 .git，打出自己的镜像 ysk-nav:1.0
+- Compose 的导航站改为 build 构建：从“官方镜像 + 数据卷外挂网页”升级为“跑自建镜像”；deploy.sh 加 --build，push 后服务器自动重新构建镜像
+- 分工原则：镜像装程序和不变的内容，数据卷装会变的数据和密钥（.env、Caddyfile 仍然外挂）
