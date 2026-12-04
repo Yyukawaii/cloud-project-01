@@ -5,7 +5,7 @@
 
 cd /home/ubuntu/cloud-project-01 || exit 1
 
-git fetch origin main
+git fetch -q origin main
 
 LOCAL=$(git rev-parse HEAD)
 REMOTE=$(git rev-parse origin/main)
