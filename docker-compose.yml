@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   uptime-kuma:
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:2
     container_name: my-uptime-kuma
     volumes:
       - kuma_data:/app/data
