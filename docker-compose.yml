@@ -1,6 +1,6 @@
 services:
   my-site:
-    image: registry.yangshengkai.com/ysk-nav:1.0
+    image: registry.yangshengkai.com/ysk-nav:1.1
     container_name: my-first-site
     restart: unless-stopped
 
