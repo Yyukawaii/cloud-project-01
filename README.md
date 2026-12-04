@@ -90,3 +90,11 @@ docker compose down
 - 写 Dockerfile：FROM nginx:alpine + COPY 把网页烤进镜像，配 .dockerignore 排除 .git，打出自己的镜像 ysk-nav:1.0
 - Compose 的导航站改为 build 构建：从“官方镜像 + 数据卷外挂网页”升级为“跑自建镜像”；deploy.sh 加 --build，push 后服务器自动重新构建镜像
 - 分工原则：镜像装程序和不变的内容，数据卷装会变的数据和密钥（.env、Caddyfile 仍然外挂）
+
+
+
+## 项目 08：RAG 笔记问答（2026-12-04）
+- 地址：https://ask.yangshengkai.com，访问密码与 AI 站共用
+- 原理：笔记切块（当前 34 个片段）→ 本地模型 bge-small-zh 向量化 → 提问时用余弦相似度检索最相关的 4 段 → 交给 DeepSeek 依据片段回答并列出出处；笔记里没记的会直说没记，不编造
+- 实现：手写的 FastAPI 程序（rag/app.py），自建镜像 ysk-rag:1.0；笔记数据只放服务器 rag-data/ 文件夹（不进仓库），加新笔记后重启 rag 容器即可重建索引
+- 语料：项目 01~07 复盘笔记，课程笔记可后续加入
