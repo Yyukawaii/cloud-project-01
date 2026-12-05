@@ -1,0 +1,33 @@
+name: 构建并推送导航站镜像
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "html/**"
+      - "Dockerfile"
+      - ".github/workflows/build-nav.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 登录私有镜像仓库
+        uses: docker/login-action@v3
+        with:
+          registry: registry.yangshengkai.com
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
+      - name: 构建并推送镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            registry.yangshengkai.com/ysk-nav:latest
+            registry.yangshengkai.com/ysk-nav:${{ github.sha }}
