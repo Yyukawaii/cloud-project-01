@@ -1,12 +1,15 @@
-# 项目 10：MySQL 留言板后端
-# FastAPI 小程序：留言存进 MySQL，页面把留言当纯文字显示。
-# 安全两课：SQL 全部参数化（防注入），前端用 textContent（防 XSS）。
+# 项目 10+12：MySQL 留言板 + Redis 缓存
+# 读留言走 cache-aside：先查 Redis，命中直接返回；未命中查 MySQL 并回填缓存。
+# 写留言后删掉缓存（失效），下一次读会重新查 MySQL 拿到最新数据。
+# Redis 挂了也不怕：缓存操作全部容错，自动退回直查 MySQL。
+import json
 import os
 import time
 
 import pymysql
+import redis
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="ysk-guestbook")
@@ -21,6 +24,20 @@ DB_CONFIG = {
     "cursorclass": pymysql.cursors.DictCursor,
     "connect_timeout": 5,
 }
+
+CACHE_KEY = "guestbook:messages"
+CACHE_TTL = 60  # 缓存活 60 秒，过期自动失效
+
+
+def get_redis():
+    return redis.Redis(
+        host=os.environ.get("REDIS_HOST", "redis"),
+        port=6379,
+        password=os.environ.get("REDIS_PASSWORD") or None,
+        decode_responses=True,
+        socket_connect_timeout=2,
+        socket_timeout=2,
+    )
 
 
 def get_conn(retries=10):
@@ -66,6 +83,16 @@ class MessageIn(BaseModel):
 
 @app.get("/api/messages")
 def list_messages():
+    # 第一步：查缓存
+    try:
+        cached = get_redis().get(CACHE_KEY)
+    except redis.RedisError:
+        cached = None  # Redis 不可用就当没缓存，继续往下走
+    if cached is not None:
+        return JSONResponse(
+            content=json.loads(cached), headers={"X-Cache": "HIT"}
+        )
+    # 第二步：缓存未命中，查 MySQL
     conn = get_conn(retries=1)
     try:
         with conn.cursor() as cur:
@@ -78,7 +105,12 @@ def list_messages():
         conn.close()
     for row in rows:
         row["created_at"] = row["created_at"].strftime("%Y-%m-%d %H:%M")
-    return rows
+    # 第三步：回填缓存，60 秒内再有人读就直接命中
+    try:
+        get_redis().setex(CACHE_KEY, CACHE_TTL, json.dumps(rows, ensure_ascii=False))
+    except redis.RedisError:
+        pass
+    return JSONResponse(content=rows, headers={"X-Cache": "MISS"})
 
 
 @app.post("/api/messages")
@@ -98,6 +130,11 @@ def add_message(msg: MessageIn):
         conn.commit()
     finally:
         conn.close()
+    # 数据变了，旧缓存作废：删掉它，下一次读自动重查 MySQL
+    try:
+        get_redis().delete(CACHE_KEY)
+    except redis.RedisError:
+        pass
     return {"ok": True}
 
 
@@ -117,7 +154,7 @@ PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <h1>留言板</h1>
-<p>这是 sk 的第一个带数据库的网站，留言存在 MySQL 里。</p>
+<p>这是 sk 的第一个带数据库的网站，留言存在 MySQL 里，读留言走 Redis 缓存。</p>
 <input id="name" maxlength="20" placeholder="你的名字">
 <textarea id="content" maxlength="500" rows="3" placeholder="写点什么"></textarea>
 <button id="send">留言</button>
