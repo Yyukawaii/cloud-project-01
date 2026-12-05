@@ -61,7 +61,7 @@ services:
       - registry_data:/var/lib/registry
     restart: unless-stopped
 
-mysql:
+  mysql:
     image: mysql:8.0
     container_name: my-mysql
     environment:
@@ -83,7 +83,7 @@ mysql:
       retries: 20
     restart: unless-stopped
 
-  guestbook:
+    guestbook:
     build: ./guestbook
     image: ysk-guestbook:1.0
     container_name: my-guestbook
