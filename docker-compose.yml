@@ -83,7 +83,7 @@ services:
       retries: 20
     restart: unless-stopped
 
-    guestbook:
+  guestbook:
     build: ./guestbook
     image: ysk-guestbook:1.0
     container_name: my-guestbook
@@ -96,7 +96,6 @@ services:
       mysql:
         condition: service_healthy
     restart: unless-stopped
-
 
 volumes:
   caddy_data:
