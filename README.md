@@ -118,3 +118,13 @@ docker compose down
 - 安全：应用用最小权限账号（只碰 guestbook 库），密码在服务器 .env；SQL 参数化防注入，前端 textContent 防 XSS
 - 备份扩充：每周备份新增 registry_data、kuma_data 数据卷和 mysqldump 导出的留言数据库
 - 踩坑：粘贴带缩进的 Compose 配置进行首空格丢失，整段错位；解法是整文件覆盖已验证的配置，不手工拼
+
+
+
+## 项目 11：真·CI/CD（2026-12-06）
+
+- 代码双推：origin=Gitee（服务器部署脚本盯），github=GitHub（Actions 盯）
+- GitHub Actions（.github/workflows/build-nav.yml）：push 改动 html/ 或 Dockerfile 时自动构建 ysk-nav 镜像，推到私有仓库，标签 latest + 提交哈希
+- 仓库密码存 GitHub Secrets，不进代码
+- 服务器 deploy.sh 每分钟拉取 latest 镜像，有新版自动换容器
+- 效果：改代码 → push → 约两分钟后网站自动更新，全程不碰 Docker 和服务器
