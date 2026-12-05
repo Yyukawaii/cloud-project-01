@@ -20,6 +20,7 @@ services:
       - uptime-kuma
       - rag
       - registry
+      - guestbook
     restart: unless-stopped
 
   nextchat:
@@ -60,8 +61,46 @@ services:
       - registry_data:/var/lib/registry
     restart: unless-stopped
 
+mysql:
+    image: mysql:8.0
+    container_name: my-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=guestbook
+      - MYSQL_USER=guestbook
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    # 服务器只有 2GB 内存，给 MySQL 限一下胃口；3306 不写 ports，绝不对外
+    command:
+      - --innodb-buffer-pool-size=256M
+      - --performance-schema=OFF
+      - --max-connections=50
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  guestbook:
+    build: ./guestbook
+    image: ysk-guestbook:1.0
+    container_name: my-guestbook
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_DATABASE=guestbook
+      - MYSQL_USER=guestbook
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+
 volumes:
   caddy_data:
   caddy_config:
   kuma_data:
   registry_data:
+  mysql_data:

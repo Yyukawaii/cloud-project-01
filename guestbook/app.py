@@ -1,0 +1,170 @@
+# 项目 10：MySQL 留言板后端
+# FastAPI 小程序：留言存进 MySQL，页面把留言当纯文字显示。
+# 安全两课：SQL 全部参数化（防注入），前端用 textContent（防 XSS）。
+import os
+import time
+
+import pymysql
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+app = FastAPI(title="ysk-guestbook")
+
+DB_CONFIG = {
+    "host": os.environ.get("MYSQL_HOST", "mysql"),
+    "port": 3306,
+    "user": os.environ.get("MYSQL_USER", "guestbook"),
+    "password": os.environ.get("MYSQL_PASSWORD", ""),
+    "database": os.environ.get("MYSQL_DATABASE", "guestbook"),
+    "charset": "utf8mb4",
+    "cursorclass": pymysql.cursors.DictCursor,
+    "connect_timeout": 5,
+}
+
+
+def get_conn(retries=10):
+    # MySQL 容器刚启动时要等几秒才接受连接，失败就重试
+    last_err = None
+    for _ in range(retries):
+        try:
+            return pymysql.connect(**DB_CONFIG)
+        except pymysql.MySQLError as err:
+            last_err = err
+            time.sleep(2)
+    raise last_err
+
+
+def init_db():
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS messages (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(20) NOT NULL,
+                    content VARCHAR(500) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                """
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+@app.on_event("startup")
+def on_startup():
+    init_db()
+
+
+class MessageIn(BaseModel):
+    name: str = Field(min_length=1, max_length=20)
+    content: str = Field(min_length=1, max_length=500)
+
+
+@app.get("/api/messages")
+def list_messages():
+    conn = get_conn(retries=1)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, content, created_at FROM messages "
+                "ORDER BY id DESC LIMIT 100"
+            )
+            rows = cur.fetchall()
+    finally:
+        conn.close()
+    for row in rows:
+        row["created_at"] = row["created_at"].strftime("%Y-%m-%d %H:%M")
+    return rows
+
+
+@app.post("/api/messages")
+def add_message(msg: MessageIn):
+    name = msg.name.strip()
+    content = msg.content.strip()
+    if not name or not content:
+        raise HTTPException(status_code=400, detail="名字和留言都不能为空")
+    conn = get_conn(retries=1)
+    try:
+        with conn.cursor() as cur:
+            # 参数化 SQL：%s 是占位符，数据和命令分开走，防注入
+            cur.execute(
+                "INSERT INTO messages (name, content) VALUES (%s, %s)",
+                (name, content),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
+PAGE = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sk 的留言板</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+  input, textarea { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; }
+  button { padding: 8px 20px; cursor: pointer; }
+  .msg { border-bottom: 1px solid #ddd; padding: 10px 0; }
+  .meta { color: #888; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>留言板</h1>
+<p>这是 sk 的第一个带数据库的网站，留言存在 MySQL 里。</p>
+<input id="name" maxlength="20" placeholder="你的名字">
+<textarea id="content" maxlength="500" rows="3" placeholder="写点什么"></textarea>
+<button id="send">留言</button>
+<div id="list"></div>
+<script>
+async function load() {
+  const res = await fetch('/api/messages');
+  const rows = await res.json();
+  const list = document.getElementById('list');
+  list.textContent = '';
+  for (const row of rows) {
+    const div = document.createElement('div');
+    div.className = 'msg';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    // textContent 只当文字显示，留言里写 <script> 也不会执行，防 XSS
+    meta.textContent = row.name + ' · ' + row.created_at;
+    const body = document.createElement('div');
+    body.textContent = row.content;
+    div.appendChild(meta);
+    div.appendChild(body);
+    list.appendChild(div);
+  }
+}
+document.getElementById('send').onclick = async () => {
+  const name = document.getElementById('name').value.trim();
+  const content = document.getElementById('content').value.trim();
+  if (!name || !content) { alert('名字和留言都不能为空'); return; }
+  const res = await fetch('/api/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, content })
+  });
+  if (res.ok) {
+    document.getElementById('content').value = '';
+    load();
+  } else {
+    alert('留言失败，稍后再试');
+  }
+};
+load();
+</script>
+</body>
+</html>
+"""
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return PAGE

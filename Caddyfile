@@ -17,3 +17,7 @@ ask.yangshengkai.com {
 registry.yangshengkai.com {
 	reverse_proxy registry:5000
 }
+
+guestbook.yangshengkai.com {
+	reverse_proxy guestbook:8001
+}
