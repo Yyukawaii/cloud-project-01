@@ -106,3 +106,12 @@ docker compose down
 - 打通镜像分发：本地 build 的 ysk-nav 推入仓库后，服务器 pull 下来的镜像 ID（fbd05bd3c491）与本地、仓库 digest 三方一致——从此"一处构建，处处同一镜像"
 - 导航站已改用仓库镜像并完成第一次正经发版：ysk-nav:1.1（改网页 → 本地 build → push 仓库 → Compose 改版本号 → git push 自动部署拉新版）
 - 踩坑：build 要在根目录（Dockerfile 所在层）；git add . 只收当前目录以下；push 遇超时/EOF 直接重推，分层续传只补缺层
+
+
+
+## 项目 10：MySQL 留言板（2026-12-05）
+- 地址：https://guestbook.yangshengkai.com，第一个带数据库的网站
+- 架构：MySQL 8 容器（my-mysql，数据存 mysql_data 卷，3306 只走内网绝不对外）+ 自写 FastAPI 后端（ysk-guestbook:1.0），健康检查保证后端等数据库就绪才启动
+- 安全：应用用最小权限账号（只碰 guestbook 库），密码在服务器 .env；SQL 参数化防注入，前端 textContent 防 XSS
+- 备份扩充：每周备份新增 registry_data、kuma_data 数据卷和 mysqldump 导出的留言数据库
+- 踩坑：粘贴带缩进的 Compose 配置进行首空格丢失，整段错位；解法是整文件覆盖已验证的配置，不手工拼
