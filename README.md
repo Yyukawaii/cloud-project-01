@@ -128,3 +128,11 @@ docker compose down
 - 仓库密码存 GitHub Secrets，不进代码
 - 服务器 deploy.sh 每分钟拉取 latest 镜像，有新版自动换容器
 - 效果：改代码 → push → 约两分钟后网站自动更新，全程不碰 Docker 和服务器
+
+
+
+## 项目 12：Redis 缓存（2026-12-06）
+
+- 新增 my-redis 容器（redis:7-alpine，内网专用、带密码、128MB 上限 + LRU 淘汰）
+- 留言板读接口走 cache-aside：先查 Redis，未命中查 MySQL 并回填（TTL 60 秒）；写留言后删缓存失效
+- Redis 不可用时自动退回直查 MySQL，响应头 X-Cache 标记数据来源
