@@ -136,3 +136,12 @@ docker compose down
 - 新增 my-redis 容器（redis:7-alpine，内网专用、带密码、128MB 上限 + LRU 淘汰）
 - 留言板读接口走 cache-aside：先查 Redis，未命中查 MySQL 并回填（TTL 60 秒）；写留言后删缓存失效
 - Redis 不可用时自动退回直查 MySQL，响应头 X-Cache 标记数据来源
+
+
+
+## 项目 13：Kubernetes 入门（2026-12-06）
+
+- 本地用 kind 起单节点集群（v1.37.0），kind load 把 ysk-nav:1.0 递进集群
+- k8s/nav.yaml：Deployment（2 副本）+ Service，kubectl apply 部署
+- 验证自愈：手动删 Pod，8 秒自动补位；验证扩缩容：scale 到 4 副本
+- port-forward 访问页面；集群在本地，不影响云上系统
