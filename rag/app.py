@@ -12,7 +12,7 @@ NOTES_DIR = "/data/notes"
 CACHE_DIR = "/data/cache"
 DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 ACCESS_CODE = os.environ.get("CODE", "")
-TOP_K = 4
+TOP_K = 8
 
 app = FastAPI()
 state = {"model": None, "chunks": [], "vectors": None}

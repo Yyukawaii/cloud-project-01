@@ -11,7 +11,7 @@ BACKUP_DIR=/home/ubuntu/backups
 DATE=$(date '+%Y%m%d-%H%M%S')
 mkdir -p "$BACKUP_DIR"
 
-tar czf "$BACKUP_DIR/project-$DATE.tar.gz" -C /home/ubuntu cloud-project-01
+tar czf "$BACKUP_DIR/project-$DATE.tar.gz" --exclude='cloud-project-01/rag-data/cache' -C /home/ubuntu cloud-project-01
 echo "项目文件已备份：project-$DATE.tar.gz"
 
 for NAME in caddy_data registry_data kuma_data; do
