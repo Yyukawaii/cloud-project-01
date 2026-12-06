@@ -1,0 +1,31 @@
+name: 构建并推送blog镜像
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "blog/**"
+      - ".github/workflows/build-blog.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+      - name: 登录私有镜像仓库
+        uses: docker/login-action@v3
+        with:
+          registry: registry.yangshengkai.com
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: 构建并推送镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: blog
+          file: blog/Dockerfile
+          push: true
+          tags: |
+            registry.yangshengkai.com/ysk-blog:latest
+            registry.yangshengkai.com/ysk-blog:${{ github.sha }}
