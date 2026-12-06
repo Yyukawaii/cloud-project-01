@@ -1,0 +1,9 @@
+# 项目 14：三节点 kind 集群定义
+# 1 个 control-plane（大脑：只管调度决策，默认不跑业务 Pod）
+# 2 个 worker（干活的：业务 Pod 被调度到这里）
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker

@@ -145,3 +145,11 @@ docker compose down
 - k8s/nav.yaml：Deployment（2 副本）+ Service，kubectl apply 部署
 - 验证自愈：手动删 Pod，8 秒自动补位；验证扩缩容：scale 到 4 副本
 - port-forward 访问页面；集群在本地，不影响云上系统
+
+
+
+## 项目 14：K8s 多节点（2026-12-06）
+
+- kind 三节点集群 ysk3（1 control-plane + 2 worker），导航站副本跨节点分布
+- drain 演练：排空 worker2，其 Pod 自动在 worker 上补位；uncordon 恢复
+- 理解调度、污点、DaemonSet 与节点容错期
