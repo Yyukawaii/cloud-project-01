@@ -161,3 +161,11 @@ docker compose down
 - Hugo 静态博客上线 blog.yangshengkai.com，14 篇项目复盘即全部文章
 - 多阶段构建 ysk-blog:1.0（Hugo 生成 + nginx 托管），第 10 个容器
 - 附带实录：上线时构建把 2G 内存压爆导致全站失联，控制台定位内存耗尽后重启恢复；事后补 2G swap 防复发
+
+
+
+## 项目 16：构建全面上云（2026-12-06）
+
+- 新增 build-blog / build-guestbook / build-rag 三条 Actions 流水线，与导航站共四条
+- 四个自研服务全部改用私有仓库 latest 镜像；deploy.sh v3 每分钟比对四个镜像 ID
+- 服务器从此只拉取不构建，根治项目 15 构建压爆内存的事故；实测发博客新文章全自动上线
