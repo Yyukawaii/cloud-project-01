@@ -21,3 +21,7 @@ registry.yangshengkai.com {
 guestbook.yangshengkai.com {
 	reverse_proxy guestbook:8001
 }
+
+blog.yangshengkai.com {
+	reverse_proxy blog:80
+}
