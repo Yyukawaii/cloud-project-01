@@ -153,3 +153,11 @@ docker compose down
 - kind 三节点集群 ysk3（1 control-plane + 2 worker），导航站副本跨节点分布
 - drain 演练：排空 worker2，其 Pod 自动在 worker 上补位；uncordon 恢复
 - 理解调度、污点、DaemonSet 与节点容错期
+
+
+
+## 项目 15：公开博客站（2026-12-06）
+
+- Hugo 静态博客上线 blog.yangshengkai.com，14 篇项目复盘即全部文章
+- 多阶段构建 ysk-blog:1.0（Hugo 生成 + nginx 托管），第 10 个容器
+- 附带实录：上线时构建把 2G 内存压爆导致全站失联，控制台定位内存耗尽后重启恢复；事后补 2G swap 防复发
