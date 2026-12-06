@@ -148,6 +148,14 @@ button{margin-top:10px;background:#2563eb;color:#fff;border:0;padding:10px 22px;
 <script>
 const codeEl=document.getElementById('code');
 codeEl.value=localStorage.getItem('rag_code')||'';
+function fmt(t){
+  t=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
+  t=t.replace(/^### (.*)$/gm,'<b>$1</b>').replace(/^## (.*)$/gm,'<b>$1</b>');
+  t=t.replace(/^- (.*)$/gm,'• $1');
+  return t;
+}
 async function ask(){
   const code=codeEl.value.trim(), question=document.getElementById('q').value.trim();
   if(!code||!question){alert('密码和问题都要填');return}
@@ -157,7 +165,7 @@ async function ask(){
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,question})});
   const d=await r.json();
   if(d.error){ans.textContent='出错了：'+d.error;return}
-  ans.textContent=d.answer;
+  ans.innerHTML=fmt(d.answer);
   src.textContent='参考片段：'+d.sources.join('；');
 }
 </script>
