@@ -208,3 +208,10 @@ docker compose down
 - SSH 密钥登录打通，PowerShell 可免密直连服务器
 - pull-backup.ps1 拉最新一批备份回本地 D:\AI\muse\backups-offsite，任务计划每周日 10:00 自动跑
 - 异地只拉 4 个不可再生包（项目/证书/监控/数据库）；registry_data 跳过，镜像可由 CI 从代码重建
+
+
+
+## 项目 22：仓库垃圾回收（2026-12-07）
+
+- registry-cleanup.sh 删除 20 个 SHA 存档标签（保留 latest 与 1.0/1.1/1.2），GC 后仓库 429.8M → 24.8M
+- 仓库删除功能需显式开启 REGISTRY_STORAGE_DELETE_ENABLED；脚本 v3 已加护栏：与 latest 共用 digest 的标签一律跳过

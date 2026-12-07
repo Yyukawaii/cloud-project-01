@@ -9,14 +9,26 @@ read -s -p "Registry password for $USER_NAME: " PASS
 echo
 AUTH="$USER_NAME:$PASS"
 
+ACCEPT="application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
+
+digest_of() {
+  curl -s -I -u "$AUTH" -H "Accept: $ACCEPT" "$REG/v2/$1/manifests/$2" | grep -i '^docker-content-digest:' | awk '{print $2}' | tr -d '\r'
+}
+
 for REPO in ysk-blog ysk-guestbook ysk-nav ysk-rag; do
   echo "== $REPO"
+  LATEST_DIGEST=$(digest_of "$REPO" latest)
+  echo "  latest digest: $LATEST_DIGEST (protected)"
   TAGS=$(curl -s -u "$AUTH" "$REG/v2/$REPO/tags/list" | python3 -c "import sys,json; print('\n'.join(json.load(sys.stdin).get('tags') or []))")
   for TAG in $TAGS; do
     if [ "$TAG" = "latest" ] || echo "$TAG" | grep -Eq '^[0-9]+\.[0-9]+$'; then
       echo "  keep  $TAG"
     else
-      DIGEST=$(curl -s -I -u "$AUTH" -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" "$REG/v2/$REPO/manifests/$TAG" | grep -i '^docker-content-digest:' | awk '{print $2}' | tr -d '\r')
+      DIGEST=$(digest_of "$REPO" "$TAG")
+      if [ -n "$DIGEST" ] && [ "$DIGEST" = "$LATEST_DIGEST" ]; then
+        echo "  keep  $TAG (same digest as latest)"
+        continue
+      fi
       if [ -n "$DIGEST" ]; then
         CODE=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -u "$AUTH" "$REG/v2/$REPO/manifests/$DIGEST")
         echo "  delete $TAG ($DIGEST) -> HTTP $CODE"
