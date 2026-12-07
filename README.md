@@ -192,3 +192,11 @@ docker compose down
 - RAG 检索片段 4→8（改善明显；个别段落仍受向量相似度限制，记账待换策略）
 - MySQL 时区设为 +08:00，留言板新留言显示北京时间
 - 备份排除 RAG 模型缓存，项目包 54M → 587K
+
+
+
+## 项目 20：MySQL 主从复制（2026-12-07）
+
+- 新增从库容器 my-mysql-replica（第 11 个容器），独立数据卷，只读
+- 主库开启 binlog + GTID，专用 repl 账号走 GTID 自动定位复制
+- 验收：SHOW REPLICA STATUS 双 Yes、延迟 0 秒；网页新留言从库立即查到
