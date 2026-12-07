@@ -1,6 +1,7 @@
 # 项目 08：个人笔记 RAG 问答
 # 流程：笔记切块 -> 向量化 -> 提问时检索最相关的片段 -> 交给 DeepSeek 依据片段回答
 import os
+import re
 import glob
 import numpy as np
 import httpx
@@ -82,12 +83,23 @@ async def chat(req: ChatRequest):
         return {"error": "访问密码不对"}
     if state["vectors"] is None:
         return {"error": "笔记还没传上来，或者索引是空的"}
-    # 1) 把问题向量化，和每个片段算余弦相似度，取最像的 TOP_K 段
-    qvec = np.array(list(state["model"].embed([req.question]))[0], dtype=np.float32)
-    qvec /= np.linalg.norm(qvec)
-    scores = state["vectors"] @ qvec
-    top_idx = np.argsort(scores)[::-1][:TOP_K]
-    picked = [state["chunks"][i] for i in top_idx]
+    # 1) 文档优先：问题点名了某个项目，就锁定那篇笔记，整篇片段都带上
+    #    （治老毛病：泛问时关键段总排不进 TOP_K。整篇才几段，全给最稳）
+    picked = None
+    m = re.search(r"项目\s*(\d{1,2})", req.question)
+    if m:
+        num = int(m.group(1))
+        names = (f"项目{num:02d}", f"项目{num}")
+        doc_chunks = [c for c in state["chunks"] if any(n in c["source"] for n in names)]
+        if doc_chunks:
+            picked = doc_chunks
+    if picked is None:
+        # 没点名项目时，走原来的全局向量检索取 TOP_K 段
+        qvec = np.array(list(state["model"].embed([req.question]))[0], dtype=np.float32)
+        qvec /= np.linalg.norm(qvec)
+        scores = state["vectors"] @ qvec
+        top_idx = np.argsort(scores)[::-1][:TOP_K]
+        picked = [state["chunks"][i] for i in top_idx]
     context = "\n\n".join(
         "【出自 " + c["source"] + " · " + c["heading"] + "】\n" + c["text"] for c in picked
     )
