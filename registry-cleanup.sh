@@ -16,7 +16,7 @@ for REPO in ysk-blog ysk-guestbook ysk-nav ysk-rag; do
     if [ "$TAG" = "latest" ] || echo "$TAG" | grep -Eq '^[0-9]+\.[0-9]+$'; then
       echo "  keep  $TAG"
     else
-      DIGEST=$(curl -s -I -u "$AUTH" -H "Accept: application/vnd.docker.distribution.manifest.v2+json" "$REG/v2/$REPO/manifests/$TAG" | grep -i '^docker-content-digest:' | awk '{print $2}' | tr -d '\r')
+      DIGEST=$(curl -s -I -u "$AUTH" -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" "$REG/v2/$REPO/manifests/$TAG" | grep -i '^docker-content-digest:' | awk '{print $2}' | tr -d '\r')
       if [ -n "$DIGEST" ]; then
         CODE=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -u "$AUTH" "$REG/v2/$REPO/manifests/$DIGEST")
         echo "  delete $TAG ($DIGEST) -> HTTP $CODE"
