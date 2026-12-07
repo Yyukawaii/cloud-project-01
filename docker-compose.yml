@@ -79,11 +79,44 @@ services:
       - --performance-schema=OFF
       - --max-connections=50
       - --default-time-zone=+08:00
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
+
+  mysql-replica:
+    image: mysql:8.0
+    container_name: my-mysql-replica
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_replica_data:/var/lib/mysql
+    # 从库：server-id 不能和主库一样；read-only 防止有人误写从库
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=50
+      - --default-time-zone=+08:00
+      - --server-id=2
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --read-only=ON
+      - --relay-log=relay-bin
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      mysql:
+        condition: service_healthy
     restart: unless-stopped
 
   guestbook:
@@ -120,3 +153,4 @@ volumes:
   kuma_data:
   registry_data:
   mysql_data:
+  mysql_replica_data:
