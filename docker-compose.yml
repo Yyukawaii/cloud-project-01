@@ -56,6 +56,7 @@ services:
       - REGISTRY_AUTH=htpasswd
       - REGISTRY_AUTH_HTPASSWD_REALM=ysk-registry
       - REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd
+      - REGISTRY_STORAGE_DELETE_ENABLED=true
     volumes:
       - ./registry-auth:/auth:ro
       - registry_data:/var/lib/registry
