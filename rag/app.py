@@ -1,5 +1,7 @@
 # 项目 08：个人笔记 RAG 问答
 # 流程：笔记切块 -> 向量化 -> 提问时检索最相关的片段 -> 交给 DeepSeek 依据片段回答
+import hashlib
+import json
 import os
 import re
 import glob
@@ -11,6 +13,8 @@ from pydantic import BaseModel
 
 NOTES_DIR = "/data/notes"
 CACHE_DIR = "/data/cache"
+INDEX_NPZ = "/data/vectors.npz"
+INDEX_JSON = "/data/index.json"
 DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 ACCESS_CODE = os.environ.get("CODE", "")
 TOP_K = 8
@@ -40,11 +44,38 @@ def chunk_text(text, source):
     return [c for c in chunks if len(c["text"]) >= 30]
 
 
-def build_index():
-    """读取全部笔记，切块并向量化，存进内存"""
+def get_model():
+    """向量模型懒加载：只有真要算向量时才请它出场"""
     from fastembed import TextEmbedding
     if state["model"] is None:
         state["model"] = TextEmbedding(model_name="BAAI/bge-small-zh-v1.5", cache_dir=CACHE_DIR)
+    return state["model"]
+
+
+def notes_fingerprint():
+    """给全部笔记算一个指纹：文件名+内容一起哈希，改一个字都会变"""
+    h = hashlib.sha256()
+    for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
+        h.update(os.path.basename(path).encode("utf-8"))
+        with open(path, "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()
+
+
+def build_index():
+    """建索引：笔记没变就读盘里的现成向量；变了才重新切块算向量并存盘"""
+    fp = notes_fingerprint()
+    if os.path.exists(INDEX_NPZ) and os.path.exists(INDEX_JSON):
+        try:
+            with open(INDEX_JSON, encoding="utf-8") as f:
+                saved = json.load(f)
+            if saved.get("fingerprint") == fp and saved.get("chunks"):
+                state["chunks"] = saved["chunks"]
+                state["vectors"] = np.load(INDEX_NPZ)["vectors"]
+                print(f"索引从磁盘加载：{len(state['chunks'])} 个片段（笔记没变，跳过向量化）", flush=True)
+                return
+        except Exception as e:
+            print(f"读盘索引失败，改走重建：{e}", flush=True)
     all_chunks = []
     for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
         with open(path, encoding="utf-8") as f:
@@ -52,12 +83,15 @@ def build_index():
     state["chunks"] = all_chunks
     if all_chunks:
         texts = [c["heading"] + "\n" + c["text"] for c in all_chunks]
-        vecs = np.array(list(state["model"].embed(texts)), dtype=np.float32)
+        vecs = np.array(list(get_model().embed(texts)), dtype=np.float32)
         vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
         state["vectors"] = vecs
+        np.savez(INDEX_NPZ, vectors=vecs)
+        with open(INDEX_JSON, "w", encoding="utf-8") as f:
+            json.dump({"fingerprint": fp, "chunks": all_chunks}, f, ensure_ascii=False)
     else:
         state["vectors"] = None
-    print(f"索引完成：{len(all_chunks)} 个片段", flush=True)
+    print(f"索引完成：{len(all_chunks)} 个片段（已存盘）", flush=True)
 
 
 @app.on_event("startup")
@@ -95,7 +129,7 @@ async def chat(req: ChatRequest):
             picked = doc_chunks
     if picked is None:
         # 没点名项目时，走原来的全局向量检索取 TOP_K 段
-        qvec = np.array(list(state["model"].embed([req.question]))[0], dtype=np.float32)
+        qvec = np.array(list(get_model().embed([req.question]))[0], dtype=np.float32)
         qvec /= np.linalg.norm(qvec)
         scores = state["vectors"] @ qvec
         top_idx = np.argsort(scores)[::-1][:TOP_K]
