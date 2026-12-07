@@ -215,3 +215,10 @@ docker compose down
 
 - registry-cleanup.sh 删除 20 个 SHA 存档标签（保留 latest 与 1.0/1.1/1.2），GC 后仓库 429.8M → 24.8M
 - 仓库删除功能需显式开启 REGISTRY_STORAGE_DELETE_ENABLED；脚本 v3 已加护栏：与 latest 共用 digest 的标签一律跳过
+
+
+
+## 项目 23：RAG 检索升级（2026-12-07）
+
+- 文档优先检索：问题点名项目时锁定整篇笔记，泛问才走向量 TOP_K；老考题"项目 16 怎么做的"已能完整答出做法细节
+- 语料补齐至 22 篇 / 127 段；博客同步补至 22 篇
