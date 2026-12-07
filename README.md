@@ -200,3 +200,11 @@ docker compose down
 - 新增从库容器 my-mysql-replica（第 11 个容器），独立数据卷，只读
 - 主库开启 binlog + GTID，专用 repl 账号走 GTID 自动定位复制
 - 验收：SHOW REPLICA STATUS 双 Yes、延迟 0 秒；网页新留言从库立即查到
+
+
+
+## 项目 21：异地备份（2026-12-07）
+
+- SSH 密钥登录打通，PowerShell 可免密直连服务器
+- pull-backup.ps1 拉最新一批备份回本地 D:\AI\muse\backups-offsite，任务计划每周日 10:00 自动跑
+- 异地只拉 4 个不可再生包（项目/证书/监控/数据库）；registry_data 跳过，镜像可由 CI 从代码重建
