@@ -3,115 +3,120 @@ services:
     image: registry.yangshengkai.com/ysk-nav:latest
     container_name: my-first-site
     restart: unless-stopped
-
   caddy:
     image: caddy:2-alpine
     container_name: my-caddy
     ports:
-      - "80:80"
-      - "443:443"
+    - 80:80
+    - 443:443
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
+    - ./Caddyfile:/etc/caddy/Caddyfile
+    - caddy_data:/data
+    - caddy_config:/config
     depends_on:
-      - my-site
-      - nextchat
-      - uptime-kuma
-      - rag
-      - registry
-      - guestbook
-      - blog
+    - my-site
+    - nextchat
+    - uptime-kuma
+    - rag
+    - registry
+    - guestbook
+    - blog
     restart: unless-stopped
-
   nextchat:
     image: yidadaa/chatgpt-next-web:latest
     container_name: my-nextchat
     env_file:
-      - .env
+    - .env
     environment:
-      - DEEPSEEK_URL=https://api.deepseek.com
+    - DEEPSEEK_URL=https://api.deepseek.com
     restart: unless-stopped
-
   uptime-kuma:
     image: louislam/uptime-kuma:2
     container_name: my-uptime-kuma
     volumes:
-      - kuma_data:/app/data
+    - kuma_data:/app/data
     restart: unless-stopped
-
   rag:
     image: registry.yangshengkai.com/ysk-rag:latest
     container_name: my-rag
     env_file:
-      - .env
+    - .env
     volumes:
-      - ./rag-data:/data
+    - ./rag-data:/data
     restart: unless-stopped
-
   registry:
     image: registry:2
     container_name: my-registry
     environment:
-      - REGISTRY_AUTH=htpasswd
-      - REGISTRY_AUTH_HTPASSWD_REALM=ysk-registry
-      - REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd
-      - REGISTRY_STORAGE_DELETE_ENABLED=true
+    - REGISTRY_AUTH=htpasswd
+    - REGISTRY_AUTH_HTPASSWD_REALM=ysk-registry
+    - REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd
+    - REGISTRY_STORAGE_DELETE_ENABLED=true
     volumes:
-      - ./registry-auth:/auth:ro
-      - registry_data:/var/lib/registry
+    - ./registry-auth:/auth:ro
+    - registry_data:/var/lib/registry
     restart: unless-stopped
-
   mysql:
     image: mysql:8.0
     container_name: my-mysql
     environment:
-      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
-      - MYSQL_DATABASE=guestbook
-      - MYSQL_USER=guestbook
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
-      - REDIS_HOST=redis
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    - MYSQL_DATABASE=guestbook
+    - MYSQL_USER=guestbook
+    - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    - REDIS_HOST=redis
+    - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
-      - mysql_data:/var/lib/mysql
-    # 服务器只有 2GB 内存，给 MySQL 限一下胃口；3306 不写 ports，绝不对外
+    - mysql_data:/var/lib/mysql
     command:
-      - --innodb-buffer-pool-size=256M
-      - --performance-schema=OFF
-      - --max-connections=50
-      - --default-time-zone=+08:00
-      - --server-id=1
-      - --log-bin=mysql-bin
-      - --binlog-format=ROW
-      - --gtid-mode=ON
-      - --enforce-gtid-consistency=ON
+    - --innodb-buffer-pool-size=256M
+    - --performance-schema=OFF
+    - --max-connections=50
+    - --default-time-zone=+08:00
+    - --server-id=1
+    - --log-bin=mysql-bin
+    - --binlog-format=ROW
+    - --gtid-mode=ON
+    - --enforce-gtid-consistency=ON
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      test:
+      - CMD
+      - mysqladmin
+      - ping
+      - -h
+      - localhost
+      - -uroot
+      - -p$$MYSQL_ROOT_PASSWORD
       interval: 5s
       timeout: 3s
       retries: 20
     restart: unless-stopped
-
   mysql-replica:
     image: mysql:8.0
     container_name: my-mysql-replica
     environment:
-      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
     volumes:
-      - mysql_replica_data:/var/lib/mysql
-    # 从库：server-id 不能和主库一样；read-only 防止有人误写从库
+    - mysql_replica_data:/var/lib/mysql
     command:
-      - --innodb-buffer-pool-size=128M
-      - --performance-schema=OFF
-      - --max-connections=50
-      - --default-time-zone=+08:00
-      - --server-id=2
-      - --gtid-mode=ON
-      - --enforce-gtid-consistency=ON
-      - --read-only=ON
-      - --relay-log=relay-bin
+    - --innodb-buffer-pool-size=128M
+    - --performance-schema=OFF
+    - --max-connections=50
+    - --default-time-zone=+08:00
+    - --server-id=2
+    - --gtid-mode=ON
+    - --enforce-gtid-consistency=ON
+    - --read-only=ON
+    - --relay-log=relay-bin
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      test:
+      - CMD
+      - mysqladmin
+      - ping
+      - -h
+      - localhost
+      - -uroot
+      - -p$$MYSQL_ROOT_PASSWORD
       interval: 5s
       timeout: 3s
       retries: 20
@@ -119,39 +124,45 @@ services:
       mysql:
         condition: service_healthy
     restart: unless-stopped
-
   guestbook:
     image: registry.yangshengkai.com/ysk-guestbook:latest
     container_name: my-guestbook
     environment:
-      - MYSQL_HOST=mysql
-      - MYSQL_DATABASE=guestbook
-      - MYSQL_USER=guestbook
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
-      - REDIS_HOST=redis
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    - MYSQL_HOST=mysql
+    - MYSQL_DATABASE=guestbook
+    - MYSQL_USER=guestbook
+    - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    - REDIS_HOST=redis
+    - REDIS_PASSWORD=${REDIS_PASSWORD}
+    - MYSQL_READ_HOST=mysql-replica
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
+      mysql-replica:
+        condition: service_started
     restart: unless-stopped
-
   redis:
     image: redis:7-alpine
     container_name: my-redis
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command:
+    - redis-server
+    - --requirepass
+    - ${REDIS_PASSWORD}
+    - --maxmemory
+    - 128mb
+    - --maxmemory-policy
+    - allkeys-lru
     restart: unless-stopped
-
   blog:
     image: registry.yangshengkai.com/ysk-blog:latest
     container_name: my-blog
     restart: unless-stopped
-
 volumes:
-  caddy_data:
-  caddy_config:
-  kuma_data:
-  registry_data:
-  mysql_data:
-  mysql_replica_data:
+  caddy_data: null
+  caddy_config: null
+  kuma_data: null
+  registry_data: null
+  mysql_data: null
+  mysql_replica_data: null

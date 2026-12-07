@@ -1,4 +1,6 @@
-# 项目 10+12：MySQL 留言板 + Redis 缓存
+# 项目 10+12+24：MySQL 留言板 + Redis 缓存 + 读写分离
+# 写留言、建表走主库；读留言（缓存未命中时）走从库，从库连不上自动回落主库。
+# 响应头 X-DB 会标明这次读的是 replica 还是 master，方便验收。
 # 读留言走 cache-aside：先查 Redis，命中直接返回；未命中查 MySQL 并回填缓存。
 # 写留言后删掉缓存（失效），下一次读会重新查 MySQL 拿到最新数据。
 # Redis 挂了也不怕：缓存操作全部容错，自动退回直查 MySQL。
@@ -14,7 +16,7 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(title="ysk-guestbook")
 
-DB_CONFIG = {
+WRITE_CONFIG = {
     "host": os.environ.get("MYSQL_HOST", "mysql"),
     "port": 3306,
     "user": os.environ.get("MYSQL_USER", "guestbook"),
@@ -24,6 +26,9 @@ DB_CONFIG = {
     "cursorclass": pymysql.cursors.DictCursor,
     "connect_timeout": 5,
 }
+
+# 读库配置：和写库只差 host，指向从库
+READ_CONFIG = dict(WRITE_CONFIG, host=os.environ.get("MYSQL_READ_HOST", "mysql-replica"))
 
 CACHE_KEY = "guestbook:messages"
 CACHE_TTL = 60  # 缓存活 60 秒，过期自动失效
@@ -40,12 +45,12 @@ def get_redis():
     )
 
 
-def get_conn(retries=10):
+def get_conn(config=WRITE_CONFIG, retries=10):
     # MySQL 容器刚启动时要等几秒才接受连接，失败就重试
     last_err = None
     for _ in range(retries):
         try:
-            return pymysql.connect(**DB_CONFIG)
+            return pymysql.connect(**config)
         except pymysql.MySQLError as err:
             last_err = err
             time.sleep(2)
@@ -92,8 +97,13 @@ def list_messages():
         return JSONResponse(
             content=json.loads(cached), headers={"X-Cache": "HIT"}
         )
-    # 第二步：缓存未命中，查 MySQL
-    conn = get_conn(retries=1)
+    # 第二步：缓存未命中，查 MySQL——优先从库，从库不行回落主库
+    try:
+        conn = get_conn(READ_CONFIG, retries=1)
+        db_used = "replica"
+    except pymysql.MySQLError:
+        conn = get_conn(WRITE_CONFIG, retries=1)
+        db_used = "master"
     try:
         with conn.cursor() as cur:
             cur.execute(
@@ -110,7 +120,7 @@ def list_messages():
         get_redis().setex(CACHE_KEY, CACHE_TTL, json.dumps(rows, ensure_ascii=False))
     except redis.RedisError:
         pass
-    return JSONResponse(content=rows, headers={"X-Cache": "MISS"})
+    return JSONResponse(content=rows, headers={"X-Cache": "MISS", "X-DB": db_used})
 
 
 @app.post("/api/messages")
@@ -154,7 +164,7 @@ PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <h1>留言板</h1>
-<p>这是 sk 的第一个带数据库的网站，留言存在 MySQL 里，读留言走 Redis 缓存。</p>
+<p>这是 sk 的第一个带数据库的网站：写留言走主库，读留言走 Redis 缓存和 MySQL 从库。</p>
 <input id="name" maxlength="20" placeholder="你的名字">
 <textarea id="content" maxlength="500" rows="3" placeholder="写点什么"></textarea>
 <button id="send">留言</button>
