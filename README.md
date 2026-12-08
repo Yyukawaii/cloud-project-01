@@ -6,19 +6,19 @@
 深圳职业技术大学 · 云计算技术应用 · 大二 · ysk
 完成时间：2026-12-02
 
-### 成果
+**成果**
 
 * 浏览器打开 http://localhost:8080，能看到“你好，我是 sk”
 * `docker compose ps` 显示 `my-first-site` 状态 Up，`8080->80`
 * 镜像：`nginx:alpine`，容器名：`my-first-site`
 
-### 环境
+**环境**
 
 * Windows + PowerShell 5.1
 * Docker 29.10.1、Docker Compose v5.8.1、Git 2.56.1
 * 项目位置（用户电脑）：`D:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\AI\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\muse\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\project1\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\cloud-project-01`
 
-### 怎么运行
+**怎么运行**
 
 ```powershell
 cd "D:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\AI\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\muse\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\project1\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\cloud-project-01"
@@ -29,20 +29,20 @@ docker compose logs
 docker compose down
 ```
 
-### 我学到的
+**我学到的**
 
 * Docker 镜像 / 容器 / 端口映射（8080:80）是什么
 * volumes 挂载：`./html:/usr/share/nginx/html:ro`，改本地 html 保存后，浏览器 Ctrl+F5 刷新就能看到变化，不用重启容器
 * `docker compose up -d / ps / logs / down` 的用法
 
-### 遇到的问题和解决办法
+**遇到的问题和解决办法**
 
 1. **终端说找不到 docker / git**：电脑上还没装。管理员 PowerShell 用 winget 装 `Git.Git` 和 `Docker.DockerDesktop`，Docker 选 WSL 2 后端；装完关掉旧终端重开一个再跑版本命令。
 2. **Docker Desktop 左下角 Engine stopped，running 几秒又停**：原因是 Windows 的 Virtual Machine Platform 功能没开。管理员 PowerShell 跑 `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform`，顺手再开 `Microsoft-Windows-Subsystem-Linux`，然后重启整个 Windows（只重启 Docker Desktop 没用）。
 3. **8080 端口被占（备用）**：把 `docker-compose.yml` 里的 `"8080:80"` 改成 `"8081:80"`，先 `docker compose down` 再 `up -d`，打开 http://localhost:8081。
 
 
-### 截图
+**截图**
 
 ![导航站效果图](screenshot.png)
 
