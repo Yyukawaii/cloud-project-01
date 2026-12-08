@@ -1,13 +1,33 @@
 #!/bin/bash
-# registry-cleanup.sh - delete old SHA tags from the private registry.
+# registry-cleanup.sh v4 - delete old SHA tags from the private registry, then garbage-collect.
 # Keeps: "latest" and version tags like 1.0 / 1.1 / 1.2.
-# After this, run garbage-collect to actually free the disk space.
+# v4 (project 30): unattended-friendly. Password comes from $REGISTRY_PASSWORD,
+# or REGISTRY_PASSWORD in ./.env, or an interactive prompt (in that order).
+# Garbage-collect runs automatically at the end, so cron can run the whole job.
+set -u
+cd "$(dirname "$0")"
+
 REG="https://registry.yangshengkai.com"
 USER_NAME="sk"
+VOLUME="cloud-project-01_registry_data"
 
-read -s -p "Registry password for $USER_NAME: " PASS
-echo
+PASS="${REGISTRY_PASSWORD:-}"
+if [ -z "$PASS" ] && [ -f .env ]; then
+  PASS=$(grep -E '^REGISTRY_PASSWORD=' .env | tail -1 | cut -d= -f2-)
+fi
+if [ -z "$PASS" ]; then
+  if [ -t 0 ]; then
+    read -s -p "Registry password for $USER_NAME: " PASS
+    echo
+  else
+    echo "ERROR: no registry password available (set REGISTRY_PASSWORD in .env)" >&2
+    exit 1
+  fi
+fi
 AUTH="$USER_NAME:$PASS"
+
+echo "=== registry cleanup $(date '+%F %T') ==="
+echo "size before: $(sudo -n du -sh /var/lib/docker/volumes/${VOLUME}/_data 2>/dev/null | cut -f1)"
 
 ACCEPT="application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
 
@@ -38,4 +58,10 @@ for REPO in ysk-blog ysk-guestbook ysk-nav ysk-rag; do
     fi
   done
 done
-echo "Tag cleanup done. Now stop the registry and run garbage-collect."
+
+echo "--- garbage-collect ---"
+docker compose stop registry
+docker run --rm -v ${VOLUME}:/var/lib/registry registry:2 garbage-collect --delete-untagged /etc/docker/registry/config.yml
+docker compose start registry
+echo "size after: $(sudo -n du -sh /var/lib/docker/volumes/${VOLUME}/_data 2>/dev/null | cut -f1)"
+echo "=== done $(date '+%F %T') ==="
