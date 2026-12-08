@@ -1,5 +1,5 @@
 #!/bin/bash
-# registry-cleanup.sh v4 - delete old SHA tags from the private registry, then garbage-collect.
+# registry-cleanup.sh v4.1 - delete old SHA tags from the private registry, then garbage-collect.
 # Keeps: "latest" and version tags like 1.0 / 1.1 / 1.2.
 # v4 (project 30): unattended-friendly. Password comes from $REGISTRY_PASSWORD,
 # or REGISTRY_PASSWORD in ./.env, or an interactive prompt (in that order).
@@ -60,8 +60,10 @@ for REPO in ysk-blog ysk-guestbook ysk-nav ysk-rag; do
 done
 
 echo "--- garbage-collect ---"
+touch .deploy-pause
 docker compose stop registry
 docker run --rm -v ${VOLUME}:/var/lib/registry registry:2 garbage-collect --delete-untagged /etc/docker/registry/config.yml
 docker compose start registry
+rm -f .deploy-pause
 echo "size after: $(sudo -n du -sh /var/lib/docker/volumes/${VOLUME}/_data 2>/dev/null | cut -f1)"
 echo "=== done $(date '+%F %T') ==="
