@@ -52,46 +52,94 @@ def get_model():
     return state["model"]
 
 
-def notes_fingerprint():
-    """给全部笔记算一个指纹：文件名+内容一起哈希，改一个字都会变"""
-    h = hashlib.sha256()
-    for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
-        h.update(os.path.basename(path).encode("utf-8"))
-        with open(path, "rb") as f:
-            h.update(f.read())
-    return h.hexdigest()
+def embed_texts(texts):
+    """把一批片段算成向量并归一化（行数和 texts 一一对应）"""
+    vecs = np.array(list(get_model().embed(texts)), dtype=np.float32)
+    vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+    return vecs
 
 
 def build_index():
-    """建索引：笔记没变就读盘里的现成向量；变了才重新切块算向量并存盘"""
-    fp = notes_fingerprint()
+    """增量建索引（项目 28）：逐篇比指纹，没变的复用存盘向量，只重算新增/改过的，删掉的自动消失"""
+    # 1) 扫现在的笔记，逐篇算指纹、切块（切块便宜，贵的是向量化）
+    current = {}  # 文件名 -> {"hash":..., "chunks":[...]}
+    for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
+        with open(path, "rb") as f:
+            data = f.read()
+        name = os.path.basename(path)
+        current[name] = {
+            "hash": hashlib.sha256(data).hexdigest(),
+            "chunks": chunk_text(data.decode("utf-8"), name),
+        }
+    # 2) 读存盘索引（v2 格式：逐篇指纹+片段数；旧格式对不上就当没有，走全量）
+    saved_files = {}
+    saved_order = []
+    saved_vectors = None
     if os.path.exists(INDEX_NPZ) and os.path.exists(INDEX_JSON):
         try:
             with open(INDEX_JSON, encoding="utf-8") as f:
                 saved = json.load(f)
-            if saved.get("fingerprint") == fp and saved.get("chunks"):
-                state["chunks"] = saved["chunks"]
-                state["vectors"] = np.load(INDEX_NPZ)["vectors"]
-                print(f"索引从磁盘加载：{len(state['chunks'])} 个片段（笔记没变，跳过向量化）", flush=True)
-                return
+            if saved.get("version") == 2 and saved.get("chunks"):
+                cand = np.load(INDEX_NPZ)["vectors"]
+                if len(cand) == len(saved["chunks"]):
+                    saved_files = saved["files"]
+                    saved_order = saved["order"]
+                    saved_vectors = cand
         except Exception as e:
-            print(f"读盘索引失败，改走重建：{e}", flush=True)
+            print(f"读盘索引失败，改走全量重建：{e}", flush=True)
+    # 存盘向量按当年保存的文件顺序排布，算出每篇占的行区间
+    saved_slices = {}
+    if saved_vectors is not None:
+        offset = 0
+        for name in saved_order:
+            cnt = saved_files[name]["count"]
+            saved_slices[name] = (offset, offset + cnt)
+            offset += cnt
+    # 3) 逐篇决定：指纹没变就复用向量，变了/新来的才送去算
     all_chunks = []
-    for path in sorted(glob.glob(os.path.join(NOTES_DIR, "*.md"))):
-        with open(path, encoding="utf-8") as f:
-            all_chunks.extend(chunk_text(f.read(), os.path.basename(path)))
+    vec_blocks = []
+    reused_files = 0
+    redone_files = 0
+    redone_chunks = 0
+    for name in sorted(current):
+        info = current[name]
+        chunks = info["chunks"]
+        info["count"] = len(chunks)
+        all_chunks.extend(chunks)
+        old = saved_files.get(name)
+        if old and old["hash"] == info["hash"] and old["count"] == len(chunks) and name in saved_slices:
+            s, e = saved_slices[name]
+            vec_blocks.append(saved_vectors[s:e])
+            reused_files += 1
+        elif chunks:
+            texts = [c["heading"] + "\n" + c["text"] for c in chunks]
+            vec_blocks.append(embed_texts(texts))
+            redone_files += 1
+            redone_chunks += len(chunks)
     state["chunks"] = all_chunks
     if all_chunks:
-        texts = [c["heading"] + "\n" + c["text"] for c in all_chunks]
-        vecs = np.array(list(get_model().embed(texts)), dtype=np.float32)
-        vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
-        state["vectors"] = vecs
-        np.savez(INDEX_NPZ, vectors=vecs)
+        state["vectors"] = np.vstack(vec_blocks)
+        np.savez(INDEX_NPZ, vectors=state["vectors"])
         with open(INDEX_JSON, "w", encoding="utf-8") as f:
-            json.dump({"fingerprint": fp, "chunks": all_chunks}, f, ensure_ascii=False)
+            json.dump(
+                {
+                    "version": 2,
+                    "order": sorted(current),
+                    "files": {n: {"hash": current[n]["hash"], "count": current[n]["count"]} for n in current},
+                    "chunks": all_chunks,
+                },
+                f,
+                ensure_ascii=False,
+            )
     else:
         state["vectors"] = None
-    print(f"索引完成：{len(all_chunks)} 个片段（已存盘）", flush=True)
+    total = len(all_chunks)
+    if total and redone_files == 0:
+        print(f"索引从磁盘加载：{total} 个片段（全部笔记没变，跳过向量化）", flush=True)
+    elif reused_files and redone_files:
+        print(f"增量更新完成：{reused_files} 篇没变直接复用，{redone_files} 篇新增/改动重算 {redone_chunks} 个片段；总计 {total} 个片段（已存盘）", flush=True)
+    else:
+        print(f"索引完成：{total} 个片段（全量重建，已存盘）", flush=True)
 
 
 @app.on_event("startup")
