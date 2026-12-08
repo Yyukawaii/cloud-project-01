@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: navroll
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: navroll
+  template:
+    metadata:
+      labels:
+        app: navroll
+    spec:
+      containers:
+        - name: web
+          image: navsite:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: navroll
+spec:
+  selector:
+    app: navroll
+  ports:
+    - port: 80
+      targetPort: 80
