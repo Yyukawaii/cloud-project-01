@@ -323,3 +323,14 @@ docker compose down
 - 修错：10 处缺 obsidian- 前缀的坏链接清零，3 处 [[定时任务与 cron]] 统一为 cron 定时任务；规则文件按批准加一句历史链接
 - 结果：61 篇（概念 26），链接 254，已解析 73.2%，空概念 67；无入链 10 → 3（只剩项目 32 与两篇课程笔记）
 - 抽查《期望状态与自愈》：8 秒补位、drain 不再平衡、约 5 分钟容错期与项目 13/14 记录一致
+
+
+
+## 项目 34：MySQL 索引实战
+
+- 实验表 messages_lab 克隆真表结构灌 10 万行（名字 1000 个轮换、时间摊满一年），真表 6 条留言全程未动，实验完删表
+- 基线（按 name 查命中 100 行）：type=ALL、key=NULL，EXPLAIN ANALYZE 实测扫描 100000 行约 28ms；按 created_at 排序出现 Using filesort
+- 建 idx_name 后：Index lookup 只碰 100 行、0.33ms，成本 10103 → 35；建 idx_created 后 filesort 消失，变 Backward index scan 读满 100 条即停
+- 复合索引 (name, created_at)：组合查询 key_len=87 两列全用且免排序；删单列索引后只查 name 仍可用（key_len=82）；只查 created_at 跳过最左列则失效回 ALL
+- 结论：生产表不加新索引（数据量小、应用按 id 倒序走主键）；索引有空间与写入代价，按真实查询决定
+- 插曲：WITH 写在 INSERT 前被 MySQL 拒绝（1064），WITH 需放在 INSERT 之后
