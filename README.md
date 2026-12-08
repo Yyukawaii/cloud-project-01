@@ -334,3 +334,13 @@ docker compose down
 - 复合索引 (name, created_at)：组合查询 key_len=87 两列全用且免排序；删单列索引后只查 name 仍可用（key_len=82）；只查 created_at 跳过最左列则失效回 ALL
 - 结论：生产表不加新索引（数据量小、应用按 id 倒序走主键）；索引有空间与写入代价，按真实查询决定
 - 插曲：WITH 写在 INSERT 前被 MySQL 拒绝（1064），WITH 需放在 INSERT 之后
+
+
+
+## 项目 35：K8s 滚动更新实战
+
+- 开场抢修：ysk3 集群控制面 API 端口映射丢失（docker port 为空）暂不可用；ysk 集群经 kind export kubeconfig 恢复，改用单节点做实验
+- 本地构建 navsite:v1/v2 两版镜像 kind load 入集群；Deployment navroll 3 副本，策略 maxSurge=1、maxUnavailable=0
+- 更新 V1→V2 成功（ReplicaSet 换代 67794f8b67）；rollout undo 回滚 V1 成功，history 保留版本记录
+- 探针两堂课：port-forward 钉在单个 Pod 上，更新前隧道先死、本地探活满屏 FAILED 是观测通道故障而非服务故障；改用集群内 probe Pod 经 Service 探测后，回滚全程约 15 次仅 1 次失败（新旧交替秒的端点摘除竞态）
+- 杂项：本地 8080 被占用改用 18080；curl 镜像拉取慢致 probe 就绪等了约 3 分钟；实验后删除 probe Pod，navroll 保留
