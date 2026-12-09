@@ -344,3 +344,13 @@ docker compose down
 - 更新 V1→V2 成功（ReplicaSet 换代 67794f8b67）；rollout undo 回滚 V1 成功，history 保留版本记录
 - 探针两堂课：port-forward 钉在单个 Pod 上，更新前隧道先死、本地探活满屏 FAILED 是观测通道故障而非服务故障；改用集群内 probe Pod 经 Service 探测后，回滚全程约 15 次仅 1 次失败（新旧交替秒的端点摘除竞态）
 - 杂项：本地 8080 被占用改用 18080；curl 镜像拉取慢致 probe 就绪等了约 3 分钟；实验后删除 probe Pod，navroll 保留
+
+
+
+## 项目 36：镜像双架构构建
+
+- 导航站与博客两条 Actions 流水线改用 buildx 双架构构建（linux/amd64 + linux/arm64）：一个 latest 标签底下挂两份镜像，docker pull 自动按机器架构取对应的，为甲骨文 ARM 免费机铺路
+- 流水线新增 setup-qemu 与 setup-buildx 两步；provenance: false 让镜像索引只含两个架构条目
+- 博客 Dockerfile 构建阶段加 --platform=$BUILDPLATFORM：Hugo 二进制写死 amd64，构建阶段固定用构建机架构原生跑，生成的静态文件与架构无关，再装进双架构 nginx 底座
+- 验收：docker buildx imagetools inspect 显示两个镜像均为 OCI image index，各含 amd64/arm64 两份；服务器拉新版换容器后两站正常
+- 留言板/问答站两个 Python 镜像暂缓多架构（模拟构建慢且易翻车），等 ARM 机器到手再处理
