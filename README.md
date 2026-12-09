@@ -354,3 +354,12 @@ docker compose down
 - 博客 Dockerfile 构建阶段加 --platform=$BUILDPLATFORM：Hugo 二进制写死 amd64，构建阶段固定用构建机架构原生跑，生成的静态文件与架构无关，再装进双架构 nginx 底座
 - 验收：docker buildx imagetools inspect 显示两个镜像均为 OCI image index，各含 amd64/arm64 两份；服务器拉新版换容器后两站正常
 - 留言板/问答站两个 Python 镜像暂缓多架构（模拟构建慢且易翻车），等 ARM 机器到手再处理
+
+
+
+## 项目 37：备份恢复演练
+
+- 把异地备份里的留言板数据库 dump 恢复进临时 MySQL 容器，3 条留言完整回来；project/kuma_data/caddy_data 三个包逐个验了关键文件（.env、kuma.db、证书私钥都在）
+- 演练暴露的短板：服务器每周备份 + 电脑每周拉取，最坏丢 7 天数据；演练时异地快照已是两天半前，线上 6 条留言备份里只有 3 条
+- 整改：服务器 backup.sh 改每天 03:00；电脑 PullServerBackup 任务改每天 10:00 并开启错过补跑；pull-backup.ps1 加 14 代轮换
+- 结论：没演练过的备份等于没有；恢复链路全程验通，RPO 从最坏 7 天降到 1 天
