@@ -14,17 +14,27 @@ jobs:
     steps:
       - name: 拉取代码
         uses: actions/checkout@v4
+
+      - name: 装 QEMU（让 x86 机器能构建 ARM 镜像）
+        uses: docker/setup-qemu-action@v3
+
+      - name: 装 buildx（多架构构建器）
+        uses: docker/setup-buildx-action@v3
+
       - name: 登录私有镜像仓库
         uses: docker/login-action@v3
         with:
           registry: registry.yangshengkai.com
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
-      - name: 构建并推送镜像
+
+      - name: 构建并推送镜像（双架构）
         uses: docker/build-push-action@v6
         with:
           context: blog
           file: blog/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          provenance: false
           push: true
           tags: |
             registry.yangshengkai.com/ysk-blog:latest
