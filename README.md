@@ -363,3 +363,12 @@ docker compose down
 - 演练暴露的短板：服务器每周备份 + 电脑每周拉取，最坏丢 7 天数据；演练时异地快照已是两天半前，线上 6 条留言备份里只有 3 条
 - 整改：服务器 backup.sh 改每天 03:00；电脑 PullServerBackup 任务改每天 10:00 并开启错过补跑；pull-backup.ps1 加 14 代轮换
 - 结论：没演练过的备份等于没有；恢复链路全程验通，RPO 从最坏 7 天降到 1 天
+
+
+
+## 项目 38：留言板双实例负载均衡
+
+- 留言板加第二个实例 guestbook2（同镜像、同 MySQL 主从、同 Redis 缓存），Caddy 双上游轮询分发（lb_policy round_robin）+ 每 10 秒探活（health_uri /）+ 失败换实例重试（lb_try_duration 5s）
+- 留言板代码加 X-Instance 响应头（INSTANCE_NAME 环境变量标识实例），验收连发 6 请求严格交替 guestbook-1/guestbook-2
+- 故障演练：docker stop my-guestbook 后 6 请求全由 guestbook-2 接住、状态码全 200；start 恢复后探活自动加回轮询
+- 前提是服务无状态（状态全在 MySQL/Redis）；MySQL 与 Redis 仍是单点，是后续高可用的课题
