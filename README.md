@@ -372,3 +372,12 @@ docker compose down
 - 留言板代码加 X-Instance 响应头（INSTANCE_NAME 环境变量标识实例），验收连发 6 请求严格交替 guestbook-1/guestbook-2
 - 故障演练：docker stop my-guestbook 后 6 请求全由 guestbook-2 接住、状态码全 200；start 恢复后探活自动加回轮询
 - 前提是服务无状态（状态全在 MySQL/Redis）；MySQL 与 Redis 仍是单点，是后续高可用的课题
+
+
+
+## 项目 39：Obsidian 管家第四批
+
+- 新建 8 篇概念笔记：负载均衡、健康检查与探活、无状态服务与横向扩展、多架构镜像与 manifest、索引与 B+ 树、Kubernetes 调度与节点管理、DaemonSet、kind 与本地集群
+- 全库 75 篇 md（复盘 38、概念 34、课程 2、规则 1），双链 332 条，解析率 73.7% → 80.1%，空链接概念 75 → 65，孤儿笔记 9 → 5
+- 两处授权小修：项目 10 的 [[健康检查 healthcheck]] 改指向《健康检查与探活》，项目 35 的 [[Kubernetes 三件套]] 改为全名
+- 没做过的内容（云负载均衡、会话粘性、PDB 等）一律标待确认，不编造
