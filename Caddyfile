@@ -19,7 +19,15 @@ registry.yangshengkai.com {
 }
 
 guestbook.yangshengkai.com {
-	reverse_proxy guestbook:8001
+	# 项目 38：两个留言板实例轮流接客（round_robin）；
+	# health_uri 每 10 秒探活一次，挂掉的实例自动摘除，恢复后自动加回；
+	# lb_try_duration 让单次请求失败时换另一个实例重试，访客无感。
+	reverse_proxy guestbook:8001 guestbook2:8001 {
+		lb_policy round_robin
+		lb_try_duration 5s
+		health_uri /
+		health_interval 10s
+	}
 }
 
 blog.yangshengkai.com {

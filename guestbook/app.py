@@ -16,6 +16,10 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(title="ysk-guestbook")
 
+# 双实例负载均衡（项目 38）：每个实例用环境变量标明自己是谁，
+# 响应头 X-Instance 会告诉我们这次请求落在了哪个实例上。
+INSTANCE_NAME = os.environ.get("INSTANCE_NAME", "guestbook-1")
+
 WRITE_CONFIG = {
     "host": os.environ.get("MYSQL_HOST", "mysql"),
     "port": 3306,
@@ -95,7 +99,7 @@ def list_messages():
         cached = None  # Redis 不可用就当没缓存，继续往下走
     if cached is not None:
         return JSONResponse(
-            content=json.loads(cached), headers={"X-Cache": "HIT"}
+            content=json.loads(cached), headers={"X-Cache": "HIT", "X-Instance": INSTANCE_NAME}
         )
     # 第二步：缓存未命中，查 MySQL——优先从库，从库不行回落主库
     try:
@@ -120,7 +124,7 @@ def list_messages():
         get_redis().setex(CACHE_KEY, CACHE_TTL, json.dumps(rows, ensure_ascii=False))
     except redis.RedisError:
         pass
-    return JSONResponse(content=rows, headers={"X-Cache": "MISS", "X-DB": db_used})
+    return JSONResponse(content=rows, headers={"X-Cache": "MISS", "X-DB": db_used, "X-Instance": INSTANCE_NAME})
 
 
 @app.post("/api/messages")

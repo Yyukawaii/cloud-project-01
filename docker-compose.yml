@@ -20,6 +20,7 @@ services:
     - rag
     - registry
     - guestbook
+    - guestbook2
     - blog
     restart: unless-stopped
   nextchat:
@@ -135,6 +136,29 @@ services:
     - REDIS_HOST=redis
     - REDIS_PASSWORD=${REDIS_PASSWORD}
     - MYSQL_READ_HOST=mysql-replica
+    - INSTANCE_NAME=guestbook-1
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mysql-replica:
+        condition: service_started
+    restart: unless-stopped
+  # 项目 38：留言板第二个实例，和 guestbook 用同一个镜像、同一套数据库和缓存，
+  # Caddy 在前面轮流分发。无状态服务才能这样随便加实例。
+  guestbook2:
+    image: registry.yangshengkai.com/ysk-guestbook:latest
+    container_name: my-guestbook2
+    environment:
+    - MYSQL_HOST=mysql
+    - MYSQL_DATABASE=guestbook
+    - MYSQL_USER=guestbook
+    - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    - REDIS_HOST=redis
+    - REDIS_PASSWORD=${REDIS_PASSWORD}
+    - MYSQL_READ_HOST=mysql-replica
+    - INSTANCE_NAME=guestbook-2
     depends_on:
       mysql:
         condition: service_healthy
