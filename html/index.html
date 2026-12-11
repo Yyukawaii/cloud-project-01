@@ -12,6 +12,11 @@
   .card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
   .card h2{margin-top:0;font-size:18px} a{color:#2563eb;text-decoration:none}
   li{margin:8px 0}
+  .filter{display:flex;gap:8px;margin-bottom:10px}
+  .filter input{flex:1;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-size:15px}
+  .filter button{padding:10px 14px;border:1px solid #ddd;border-radius:10px;background:#fff;cursor:pointer}
+  .count{color:#888;font-size:13px;margin-bottom:8px}
+  .noresult{color:#888;display:none}
 </style>
 </head>
 <body>
@@ -26,7 +31,10 @@
   <section class="card"><h2>我正在学</h2><ul>
     <li>Linux 基础</li><li>Docker / Docker Compose</li><li>云服务器部署</li>
   </ul></section>
-  <section class="card"><h2>我的项目</h2><ul>
+  <section class="card"><h2>我的项目</h2>
+  <div class="filter"><input id="q" type="search" placeholder="筛选项目，比如：K8s、备份、管家…" aria-label="筛选项目"><button id="clear" type="button">清除</button></div>
+  <div class="count" id="count"></div>
+  <ul id="plist">
     <li>项目 01：个人学习导航站（就是这个页面）</li>
     <li>项目 02：导航站已上云，公网可访问（腾讯云香港）</li>
     <li>项目 03：绑定域名 yangshengkai.com，HTTPS 已上线 </li>
@@ -76,7 +84,33 @@
     <li>项目 47：管家第十一批补书，空链接清零、解析率 100%</li>
     <li>项目 48：博客 39–47 九篇齐发，问答站同步喂笔记</li>
     <li>项目 49：给博客加站内搜索</li>
+    <li>项目 50：导航站加筛选框，50 个项目一搜就有</li>
+    <li class="noresult" id="noresult">没找到相关项目，换个词试试</li>
   </ul></section>
 </main>
+<script>
+(function () {
+  var input = document.getElementById('q');
+  var clear = document.getElementById('clear');
+  var count = document.getElementById('count');
+  var noresult = document.getElementById('noresult');
+  var items = Array.prototype.slice.call(document.querySelectorAll('#plist > li:not(.noresult)'));
+  var total = items.length;
+  function run() {
+    var k = input.value.trim().toLowerCase();
+    var shown = 0;
+    items.forEach(function (li) {
+      var hit = !k || li.textContent.toLowerCase().indexOf(k) !== -1;
+      li.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    });
+    count.textContent = '共 ' + total + ' 个项目，显示 ' + shown + ' 个';
+    noresult.style.display = shown === 0 ? '' : 'none';
+  }
+  input.addEventListener('input', run);
+  clear.addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+  run();
+})();
+</script>
 </body>
 </html>
