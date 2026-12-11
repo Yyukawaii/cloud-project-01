@@ -1,0 +1,17 @@
+{{ define "main" }}
+<div data-pagefind-ignore>
+<link href="/pagefind/pagefind-ui.css" rel="stylesheet">
+<h1>搜索</h1>
+<div id="search"></div>
+<script src="/pagefind/pagefind-ui.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded', function () {
+    new PagefindUI({
+      element: "#search",
+      showSubResults: true,
+      translations: { placeholder: "搜一下 47 篇文章…" }
+    });
+  });
+</script>
+</div>
+{{ end }}

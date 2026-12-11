@@ -1,8 +1,10 @@
 {{ define "main" }}
+<div data-pagefind-ignore>
 {{ range (where .Site.RegularPages "Section" "posts").ByDate.Reverse }}
 <div class="post-item">
   <div class="date">{{ .Date.Format "2006-01-02" }}</div>
   <a href="{{ .RelPermalink }}">{{ .Title }}</a>
 </div>
 {{ end }}
+</div>
 {{ end }}
