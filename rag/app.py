@@ -17,7 +17,7 @@ INDEX_NPZ = "/data/vectors.npz"
 INDEX_JSON = "/data/index.json"
 DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 ACCESS_CODE = os.environ.get("CODE", "")
-TOP_K = 8
+TOP_K = 12
 
 app = FastAPI()
 state = {"model": None, "chunks": [], "vectors": None}
