@@ -5,18 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我的云计算学习导航站</title>
 <style>
-  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7fb;color:#222}
-  header{padding:40px 20px;text-align:center;background:#fff}
-  h1{margin:0 0 8px} .sub{color:#666}
-  main{max-width:880px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-  .card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-  .card h2{margin-top:0;font-size:18px} a{color:#2563eb;text-decoration:none}
-  li{margin:8px 0}
+  :root{--bg:#fafaf8;--surface:#fff;--ink:#1a1a1a;--muted:#6b7280;--line:#e8e8e6;--accent:#0b7285;--accent-soft:#e6f4f6}
+  ::selection{background:var(--accent-soft)}
+  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:var(--bg);color:var(--ink);line-height:1.75}
+  header{padding:64px 20px 40px;text-align:center;background:var(--surface);border-bottom:1px solid var(--line)}
+  h1{margin:0 0 12px;font-size:32px;font-weight:700;letter-spacing:.02em}
+  .sub{color:var(--muted);font-size:15px}
+  main{max-width:960px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:640px){main{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .card.wide{grid-column:1/-1}
+  .card h2{margin:0 0 16px;font-size:19px;font-weight:600;letter-spacing:.02em}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  li{margin:10px 0}
+  #plist{list-style:none;padding:0}
+  #plist li{list-style:none;padding:10px 12px;margin:6px 0;border-radius:10px}
+  #plist li:hover{background:var(--accent-soft)}
   .filter{display:flex;gap:8px;margin-bottom:10px}
-  .filter input{flex:1;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-size:15px}
-  .filter button{padding:10px 14px;border:1px solid #ddd;border-radius:10px;background:#fff;cursor:pointer}
-  .count{color:#888;font-size:13px;margin-bottom:8px}
-  .noresult{color:#888;display:none}
+  .filter input{flex:1;padding:12px 16px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:var(--bg);outline:none}
+  .filter input:focus{border-color:var(--accent);background:#fff}
+  .filter button{padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer;font-size:14px}
+  .filter button:hover{border-color:var(--accent);color:var(--accent)}
+  .count{color:var(--muted);font-size:13px;margin-bottom:8px}
+  .noresult{color:var(--muted);display:none}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:32px 0 48px}
 </style>
 </head>
 <body>
@@ -31,7 +44,7 @@
   <section class="card"><h2>我正在学</h2><ul>
     <li>Linux 基础</li><li>Docker / Docker Compose</li><li>云服务器部署</li>
   </ul></section>
-  <section class="card"><h2>我的项目</h2>
+  <section class="card wide"><h2>我的项目</h2>
   <div class="filter"><input id="q" type="search" placeholder="筛选项目，比如：K8s、备份、管家…" aria-label="筛选项目"><button id="clear" type="button">清除</button></div>
   <div class="count" id="count"></div>
   <ul id="plist">
@@ -85,6 +98,7 @@
     <li>项目 48：博客 39–47 九篇齐发，问答站同步喂笔记</li>
     <li>项目 49：给博客加站内搜索</li>
     <li>项目 50：导航站加筛选框，50 个项目一搜就有</li>
+    <li>项目 51：导航站换现代简约风，留白配色全翻新</li>
     <li class="noresult" id="noresult">没找到相关项目，换个词试试</li>
   </ul></section>
 </main>
@@ -112,5 +126,6 @@
   run();
 })();
 </script>
+<footer>© 杨胜凯 · yangshengkai.com</footer>
 </body>
 </html>
