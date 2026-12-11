@@ -16,12 +16,12 @@
 
 * Windows + PowerShell 5.1
 * Docker 29.10.1、Docker Compose v5.8.1、Git 2.56.1
-* 项目位置（用户电脑）：`D:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\AI\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\muse\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\project1\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\cloud-project-01`
+* 项目位置（用户电脑）：`D:\AI\muse\project1\cloud-project-01`
 
 **怎么运行**
 
 ```powershell
-cd "D:\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\AI\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\muse\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\project1\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\cloud-project-01"
+cd "D:\AI\muse\project1\cloud-project-01"
 docker compose up -d
 docker compose ps
 # 浏览器打开 http://localhost:8080
