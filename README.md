@@ -490,3 +490,12 @@ docker compose down
 - 把服务器底子写成 Ansible 剧本（ansible/site.yml，14 个任务）：时区、基础包、swap、Docker、三条定时任务，机器应该长什么样全写成清单
 - 先 --check 试运行只报告不真改，再真跑两遍 changed=0；故意卸掉 htop，剧本自动装回（changed=1），再跑又回到 0，幂等亲手验证
 - WSL 装不上 Ubuntu，改在服务器本地跑；定时任务用认内容的写法，避免和现有三条重复
+
+
+
+## 项目 54：Prometheus + Grafana 监控大盘（2026-12-13）
+
+- 监控四件套上服务器：node-exporter 采集主机指标、cAdvisor 采集每个容器指标、Prometheus 每 30 秒抓一次存 7 天、Grafana 画大盘，grafana.yangshengkai.com 登录看
+- 服务器只有 2G 内存，四个容器都设内存上限；Grafana 上限一开始给 192m 太紧，请求超时还反复重启，提到 384m 才稳
+- 预置数据源的挂载只盖 datasources 子目录，盖住整个 provisioning 目录会让 Grafana 找不到其他配置子目录、导入大盘报错
+- 导入两个现成模板：1860 主机大盘、14282 容器大盘（按 ID 拉取卡住时，下载 JSON 文件上传导入）
