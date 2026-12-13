@@ -1,0 +1,9 @@
+# 项目 54：Grafana 启动时自动把 Prometheus 配成默认数据源，免得进界面手填。
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true

@@ -1,0 +1,15 @@
+# 项目 54：Prometheus 抓取配置。每 30 秒去三个地方收一次数据：
+# 它自己、node-exporter（主机指标）、cadvisor（容器指标）。
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+  - job_name: node
+    static_configs:
+      - targets: ['node-exporter:9100']
+  - job_name: cadvisor
+    static_configs:
+      - targets: ['cadvisor:8080']

@@ -33,3 +33,7 @@ guestbook.yangshengkai.com {
 blog.yangshengkai.com {
 	reverse_proxy blog:80
 }
+
+grafana.yangshengkai.com {
+	reverse_proxy grafana:3000
+}
