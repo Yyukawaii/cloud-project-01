@@ -1,5 +1,5 @@
 ---
-- name: 服务器底子（第二版：时区 + 基础包 + swap + Docker + 定时任务）
+- name: 服务器底子（第三版：时区 + 基础包 + swap + Docker 官方源与安装 + 定时任务）
   hosts: local
   become: true
   vars:
@@ -69,6 +69,39 @@
     - name: 启用 swap（仅未启用时）
       ansible.builtin.command: swapon /swapfile
       when: "'/swapfile' not in (swap_active.stdout | default(''))"
+
+    - name: Docker 官方源的 keyring 目录存在
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: 检查 Docker 源签名钥匙是否已下载
+      ansible.builtin.stat:
+        path: /etc/apt/keyrings/docker.asc
+      register: docker_key_stat
+
+    - name: 下载 Docker 源签名钥匙（仅不存在时）
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        owner: root
+        group: root
+        mode: "0644"
+      when: not docker_key_stat.stat.exists
+
+    - name: Docker 官方 apt 源已添加
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_architecture] }}
+          signed-by=/etc/apt/keyrings/docker.asc]
+          https://download.docker.com/linux/ubuntu
+          {{ ansible_distribution_release }} stable
+        filename: docker
+        state: present
+        update_cache: true
 
     - name: Docker 已安装
       ansible.builtin.apt:
