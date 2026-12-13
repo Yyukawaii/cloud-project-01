@@ -1,0 +1,107 @@
+---
+- name: 服务器底子（第二版：时区 + 基础包 + swap + Docker + 定时任务）
+  hosts: local
+  become: true
+  vars:
+    timezone_name: Asia/Shanghai
+    base_packages:
+      - ca-certificates
+      - curl
+      - git
+      - htop
+      - unzip
+      - vim
+  tasks:
+    - name: 写入时区名
+      ansible.builtin.copy:
+        content: "{{ timezone_name }}\n"
+        dest: /etc/timezone
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: 把系统时区链接指向上海
+      ansible.builtin.file:
+        src: "/usr/share/zoneinfo/{{ timezone_name }}"
+        dest: /etc/localtime
+        state: link
+        force: true
+
+    - name: 基础工具包齐全
+      ansible.builtin.apt:
+        name: "{{ base_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: 检查 swap 文件是否存在
+      ansible.builtin.stat:
+        path: /swapfile
+      register: swapfile_stat
+
+    - name: 创建 2G swap 文件（仅不存在时）
+      ansible.builtin.command: fallocate -l 2G /swapfile
+      when: not swapfile_stat.stat.exists
+
+    - name: swap 文件权限收紧到 600
+      ansible.builtin.file:
+        path: /swapfile
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: 格式化 swap（仅新建时）
+      ansible.builtin.command: mkswap /swapfile
+      when: not swapfile_stat.stat.exists
+
+    - name: swap 写入 fstab 开机自动挂载
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '^/swapfile\s'
+        line: '/swapfile none swap sw 0 0'
+
+    - name: 检查 swap 是否已启用
+      ansible.builtin.command: swapon --show=NAME --noheadings
+      register: swap_active
+      changed_when: false
+      check_mode: false
+
+    - name: 启用 swap（仅未启用时）
+      ansible.builtin.command: swapon /swapfile
+      when: "'/swapfile' not in (swap_active.stdout | default(''))"
+
+    - name: Docker 已安装
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-compose-plugin
+        state: present
+
+    - name: Docker 服务开机自启并保持运行
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: ubuntu 用户在 docker 组（免 sudo 用 docker）
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
+
+    - name: 三条定时任务齐全
+      ansible.builtin.lineinfile:
+        path: /var/spool/cron/crontabs/ubuntu
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+        owner: ubuntu
+        group: crontab
+        mode: "0600"
+        create: true
+      loop:
+        - regexp: 'deploy\.sh'
+          line: '* * * * * /bin/bash /home/ubuntu/cloud-project-01/deploy.sh >> /home/ubuntu/cloud-project-01/deploy.log 2>&1'
+        - regexp: 'backup\.sh'
+          line: '0 3 * * * /bin/bash /home/ubuntu/cloud-project-01/backup.sh >> /home/ubuntu/backups/backup.log 2>&1'
+        - regexp: 'registry-cleanup\.sh'
+          line: '30 4 1 * * cd /home/ubuntu/cloud-project-01 && bash registry-cleanup.sh >> /home/ubuntu/registry-cleanup.log 2>&1'
