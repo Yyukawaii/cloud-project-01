@@ -499,3 +499,12 @@ docker compose down
 - 服务器只有 2G 内存，四个容器都设内存上限；Grafana 上限一开始给 192m 太紧，请求超时还反复重启，提到 384m 才稳
 - 预置数据源的挂载只盖 datasources 子目录，盖住整个 provisioning 目录会让 Grafana 找不到其他配置子目录、导入大盘报错
 - 导入两个现成模板：1860 主机大盘、14282 容器大盘（按 ID 拉取卡住时，下载 JSON 文件上传导入）
+
+
+
+## 项目 55：Grafana 告警接微信（2026-12-14）
+
+- Grafana 建 webhook 联系点指向 ServerChan，用自定义 payload 模板把告警格式化成 ServerChan 的 title/desp；SendKey 只存在 Grafana 里，不进仓库
+- 三条告警规则：内存使用率 > 85%、CPU > 90%、磁盘 > 85%，都要求持续 5 分钟才报警，防抖动误报
+- 演练验证：临时把内存阈值降到 10% 触发，微信真收到报警，再改回 85%
+- 和 Uptime Kuma 分工：Kuma 管网站活没活，Grafana 管服务器健不健康，报警都汇到微信
