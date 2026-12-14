@@ -132,7 +132,7 @@ def add_message(msg: MessageIn):
     name = msg.name.strip()
     content = msg.content.strip()
     if not name or not content:
-        raise HTTPException(status_code=401, detail="名字和留言都不能为空")
+        raise HTTPException(status_code=400, detail="名字和留言都不能为空")
     conn = get_conn(retries=1)
     try:
         with conn.cursor() as cur:
