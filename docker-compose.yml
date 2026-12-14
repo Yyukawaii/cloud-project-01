@@ -2,10 +2,14 @@ services:
   my-site:
     image: registry.yangshengkai.com/ysk-nav:latest
     container_name: my-first-site
+    mem_limit: 64m
+    memswap_limit: 64m
     restart: unless-stopped
   caddy:
     image: caddy:2-alpine
     container_name: my-caddy
+    mem_limit: 128m
+    memswap_limit: 128m
     ports:
     - 80:80
     - 443:443
@@ -27,6 +31,8 @@ services:
   nextchat:
     image: yidadaa/chatgpt-next-web:latest
     container_name: my-nextchat
+    mem_limit: 256m
+    memswap_limit: 256m
     env_file:
     - .env
     environment:
@@ -35,12 +41,16 @@ services:
   uptime-kuma:
     image: louislam/uptime-kuma:2
     container_name: my-uptime-kuma
+    mem_limit: 384m
+    memswap_limit: 384m
     volumes:
     - kuma_data:/app/data
     restart: unless-stopped
   rag:
     image: registry.yangshengkai.com/ysk-rag:latest
     container_name: my-rag
+    mem_limit: 512m
+    memswap_limit: 512m
     env_file:
     - .env
     volumes:
@@ -49,6 +59,8 @@ services:
   registry:
     image: registry:2
     container_name: my-registry
+    mem_limit: 128m
+    memswap_limit: 128m
     environment:
     - REGISTRY_AUTH=htpasswd
     - REGISTRY_AUTH_HTPASSWD_REALM=ysk-registry
@@ -61,6 +73,8 @@ services:
   mysql:
     image: mysql:8.0
     container_name: my-mysql
+    mem_limit: 384m
+    memswap_limit: 384m
     environment:
     - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
     - MYSQL_DATABASE=guestbook
@@ -96,6 +110,8 @@ services:
   mysql-replica:
     image: mysql:8.0
     container_name: my-mysql-replica
+    mem_limit: 384m
+    memswap_limit: 384m
     environment:
     - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
     volumes:
@@ -129,6 +145,8 @@ services:
   guestbook:
     image: registry.yangshengkai.com/ysk-guestbook:latest
     container_name: my-guestbook
+    mem_limit: 128m
+    memswap_limit: 128m
     environment:
     - MYSQL_HOST=mysql
     - MYSQL_DATABASE=guestbook
@@ -151,6 +169,8 @@ services:
   guestbook2:
     image: registry.yangshengkai.com/ysk-guestbook:latest
     container_name: my-guestbook2
+    mem_limit: 128m
+    memswap_limit: 128m
     environment:
     - MYSQL_HOST=mysql
     - MYSQL_DATABASE=guestbook
@@ -171,6 +191,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: my-redis
+    mem_limit: 192m
+    memswap_limit: 192m
     command:
     - redis-server
     - --requirepass
@@ -183,6 +205,8 @@ services:
   blog:
     image: registry.yangshengkai.com/ysk-blog:latest
     container_name: my-blog
+    mem_limit: 64m
+    memswap_limit: 64m
     restart: unless-stopped
   # 项目 54：Prometheus + Grafana 监控大盘。
   # node-exporter 采集主机指标，cadvisor 采集每个容器的指标，
@@ -191,15 +215,18 @@ services:
   node-exporter:
     image: prom/node-exporter:v1
     container_name: my-node-exporter
+    mem_limit: 64m
+    memswap_limit: 64m
     command:
     - --path.rootfs=/host
     volumes:
     - /:/host:ro,rslave
-    mem_limit: 64m
     restart: unless-stopped
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: my-cadvisor
+    mem_limit: 256m
+    memswap_limit: 256m
     privileged: true
     command:
     - --housekeeping_interval=30s
@@ -210,11 +237,12 @@ services:
     - /sys:/sys:ro
     - /var/lib/docker/:/var/lib/docker:ro
     - /dev/disk/:/dev/disk:ro
-    mem_limit: 128m
     restart: unless-stopped
   prometheus:
     image: prom/prometheus:v3
     container_name: my-prometheus
+    mem_limit: 256m
+    memswap_limit: 256m
     command:
     - --config.file=/etc/prometheus/prometheus.yml
     - --storage.tsdb.retention.time=7d
@@ -222,7 +250,6 @@ services:
     volumes:
     - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     - prometheus_data:/prometheus
-    mem_limit: 256m
     depends_on:
     - node-exporter
     - cadvisor
@@ -230,6 +257,8 @@ services:
   grafana:
     image: grafana/grafana:13.2.8
     container_name: my-grafana
+    mem_limit: 384m
+    memswap_limit: 384m
     environment:
     - GF_SECURITY_ADMIN_USER=admin
     - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
@@ -237,7 +266,6 @@ services:
     volumes:
     - grafana_data:/var/lib/grafana
     - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
-    mem_limit: 384m
     depends_on:
     - prometheus
     restart: unless-stopped
