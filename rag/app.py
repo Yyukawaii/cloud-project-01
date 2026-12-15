@@ -168,7 +168,7 @@ async def chat(req: ChatRequest):
     # 1) 文档优先：问题点名了某个项目，就锁定那篇笔记，整篇片段都带上
     #    （治老毛病：泛问时关键段总排不进 TOP_K。整篇才几段，全给最稳）
     picked = None
-    m = re.search(r"项目\s*(\d{3})", req.question)
+    m = re.search(r"项目\s*(\d{1,2})", req.question)
     if m:
         num = int(m.group(1))
         names = (f"项目{num:02d}", f"项目{num}")
