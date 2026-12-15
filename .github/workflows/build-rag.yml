@@ -9,7 +9,22 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    name: 逻辑测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装测试依赖（不装 fastembed，模型用假的顶替）
+        run: pip install fastapi httpx numpy pytest
+      - name: 跑测试
+        run: python -m pytest rag/tests/ -q
   build-and-push:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: 拉取代码
