@@ -1,9 +1,17 @@
 ---
-- name: 服务器底子（第三版：时区 + 基础包 + swap + Docker 官方源与安装 + 定时任务）
+- name: 服务器底子（第四版：时区 + 基础包 + swap + Docker + 定时任务 + SSH 密钥与加固 + 防火墙）
   hosts: local
   become: true
   vars:
     timezone_name: Asia/Shanghai
+    # sk 电脑的 SSH 公钥（公钥可公开，私钥永不进仓库）
+    ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHr3sLMJ7MGYPT+7xcarHPuXwNOFV3Sqkea8LmgImCOX yuyu@yyLegionY9000P"
+    # 防火墙放行的入站端口：SSH、HTTP、HTTPS、导航站直连端口
+    allowed_tcp_ports:
+      - "22"
+      - "80"
+      - "443"
+      - "8080"
     base_packages:
       - ca-certificates
       - curl
@@ -138,3 +146,55 @@
           line: '0 3 * * * /bin/bash /home/ubuntu/cloud-project-01/backup.sh >> /home/ubuntu/backups/backup.log 2>&1'
         - regexp: 'registry-cleanup\.sh'
           line: '30 4 1 * * cd /home/ubuntu/cloud-project-01 && bash registry-cleanup.sh >> /home/ubuntu/registry-cleanup.log 2>&1'
+
+    - name: ubuntu 的 .ssh 目录存在且权限正确
+      ansible.builtin.file:
+        path: /home/ubuntu/.ssh
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0700"
+
+    - name: sk 的公钥在 authorized_keys 里
+      ansible.builtin.lineinfile:
+        path: /home/ubuntu/.ssh/authorized_keys
+        line: "{{ ssh_public_key }}"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+        create: true
+
+    - name: SSH 加固配置（只认密钥，关密码和 root 登录）
+      ansible.builtin.copy:
+        content: |
+          # 项目 60：SSH 加固。文件名 00 开头保证排在云厂商配置前面生效
+          PasswordAuthentication no
+          PermitRootLogin no
+          PubkeyAuthentication yes
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: 重启 SSH 服务
+
+    - name: 防火墙放行必要端口（先放行再启用，防把自己关门外）
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ allowed_tcp_ports }}"
+
+    - name: 防火墙入站默认拒绝
+      community.general.ufw:
+        default: deny
+        direction: incoming
+
+    - name: 防火墙启用
+      community.general.ufw:
+        state: enabled
+
+  handlers:
+    - name: 重启 SSH 服务
+      ansible.builtin.systemd:
+        name: ssh
+        state: restarted
