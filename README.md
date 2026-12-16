@@ -545,3 +545,12 @@ docker compose down
 - 假向量模型 + 假 DeepSeek，CI 不装 fastembed、不联网，0.75 秒跑完
 - build-rag 工作流加 test 任务，构建 needs: test
 - 演练：故意改坏文档优先正则，流水线 20 秒变红拦下，改回恢复绿
+
+
+
+## 项目 60：Ansible 补防火墙和 SSH 密钥（2026-12-16）
+
+- 剧本第四版 25 个任务：公钥入 authorized_keys、SSH 加固（关密码和 root 登录）、ufw 默认拒绝入站只放行 22/80/443/8080
+- 任务顺序防锁门：先公钥、再关密码、最后开防火墙且先放行 22
+- 踩坑：腾讯镜像在主 sshd_config 第 5 行写了 PasswordAuthentication yes，排在 Include 前顶掉 drop-in；剧本加任务直接改主配置，sshd -T 验证双 no
+- 剧本成为完整装机清单，换机照着跑
