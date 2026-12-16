@@ -177,6 +177,13 @@
         mode: "0644"
       notify: 重启 SSH 服务
 
+    - name: 主配置里的密码登录也关掉（腾讯镜像在 Include 前写了 yes，会顶掉 drop-in）
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^PasswordAuthentication'
+        line: 'PasswordAuthentication no'
+      notify: 重启 SSH 服务
+
     - name: 防火墙放行必要端口（先放行再启用，防把自己关门外）
       community.general.ufw:
         rule: allow
