@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一台 2 核 2G，跑了 60 个项目 · yangshengkai.com 架构图</title>
+<style>
+  :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#fafafa;--card:#fff;
+    --blue:#2563eb;--teal:#0f766e;--amber:#b45309;--violet:#6d28d9;--rose:#be123c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;line-height:1.55}
+  .wrap{max-width:980px;margin:0 auto;padding:40px 20px 56px}
+  h1{font-size:30px;margin:0 0 6px;font-weight:650;letter-spacing:.2px}
+  .sub{color:var(--muted);margin:0 0 8px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 28px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+  .stat b{font-size:20px;display:block}
+  .stat span{color:var(--muted);font-size:13px}
+  .layer{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:18px 18px 14px;margin:0 0 14px}
+  .layer h2{font-size:15px;margin:0 0 4px}
+  .layer h2 i{font-style:normal;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+  .hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .box{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fcfcfd}
+  .box b{display:block;font-size:14px}
+  .box small{color:var(--muted);font-size:12.5px}
+  .flow{text-align:center;color:var(--muted);font-size:18px;margin:-4px 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:12.5px;background:#fff}
+  footer{color:var(--muted);font-size:13px;margin-top:22px}
+  @media(max-width:560px){h1{font-size:24px}.wrap{padding:26px 14px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>一台 2 核 2G，跑了 60 个项目</h1>
+  <p class="sub">腾讯云香港轻量服务器 · yangshengkai.com · 2026-12-02 → 2026-12-16</p>
+
+  <div class="stats">
+    <div class="stat"><b>60</b><span>个项目 / 篇博客</span></div>
+    <div class="stat"><b>16</b><span>个容器，全部设内存上限</span></div>
+    <div class="stat"><b>59 篇</b><span>问答站笔记 · 331 个片段</span></div>
+    <div class="stat"><b>7</b><span>个监控项，异常微信喊人</span></div>
+  </div>
+
+  <section class="layer">
+    <h2><i style="background:var(--blue)"></i>访问层 · 谁能进来</h2>
+    <p class="hint">访客先过防火墙，再由 Caddy 按域名分发，全部 HTTPS。</p>
+    <div class="grid">
+      <div class="box"><b>ufw 防火墙</b><small>默认拒绝入站，只放行 22 / 80 / 443 / 8080（项目 60）</small></div>
+      <div class="box"><b>SSH 只认密钥</b><small>密码登录和 root 登录都关了（项目 60）</small></div>
+      <div class="box"><b>Caddy 反向代理</b><small>自动签证书，一个入口分发到各个容器</small></div>
+    </div>
+    <p style="margin:12px 0 0" class="chips">
+      <span class="chip">yangshengkai.com 导航</span><span class="chip">blog. 博客</span>
+      <span class="chip">ask. 问答</span><span class="chip">guestbook. 留言板</span>
+      <span class="chip">ai. AI 聊天</span><span class="chip">grafana. 大盘</span>
+      <span class="chip">status. 监控</span><span class="chip">registry. 镜像仓库</span>
+    </p>
+  </section>
+  <div class="flow">↓</div>
+
+  <section class="layer">
+    <h2><i style="background:var(--teal)"></i>应用层 · 访客真正用的东西</h2>
+    <p class="hint">每个都是独立容器，坏一个不拖垮其他。</p>
+    <div class="grid">
+      <div class="box"><b>导航站</b><small>60 个项目一页看全，带筛选框</small></div>
+      <div class="box"><b>博客 Hugo + Pagefind</b><small>60 篇文章，中文站内搜索</small></div>
+      <div class="box"><b>留言板（双实例）</b><small>FastAPI，两个窗口负载均衡</small></div>
+      <div class="box"><b>笔记问答 RAG</b><small>先查自己的笔记，再让 DeepSeek 回答</small></div>
+      <div class="box"><b>AI 聊天 NextChat</b><small>接 DeepSeek，带访问密码</small></div>
+      <div class="box"><b>私有镜像仓库</b><small>registry:2 + 账号密码，CI 推镜像到这里</small></div>
+    </div>
+  </section>
+  <div class="flow">↓</div>
+
+  <section class="layer">
+    <h2><i style="background:var(--amber)"></i>数据层 · 不能丢的东西</h2>
+    <p class="hint">数据库和缓存只走内网，不对公网开门。</p>
+    <div class="grid">
+      <div class="box"><b>MySQL 主库 → 从库</b><small>写留言走主库，读留言走从库，主库写完从库自动跟</small></div>
+      <div class="box"><b>Redis 缓存</b><small>读留言先查内存，写完删缓存；Redis 挂了自动回落数据库</small></div>
+      <div class="box"><b>RAG 向量存盘</b><small>重启不用重算，增量喂料只算新笔记</small></div>
+      <div class="box"><b>数据卷</b><small>Grafana 大盘/告警、Prometheus、Kuma、证书都在卷里</small></div>
+    </div>
+  </section>
+  <div class="flow">↓</div>
+
+  <section class="layer">
+    <h2><i style="background:var(--violet)"></i>运维层 · 没人盯着也能自己跑</h2>
+    <p class="hint">这一层是 60 个项目里最值钱的部分：发版、监控、备份、重建都有剧本。</p>
+    <div class="grid">
+      <div class="box"><b>发版：push 就上线</b><small>GitHub Actions 先跑测试（留言板 8 个、问答站 10 个），再构建双架构镜像推私有仓库；服务器每分钟自己拉新版，失败微信告警</small></div>
+      <div class="box"><b>监控：两双眼睛</b><small>Uptime Kuma 看站点活没活，Prometheus + Grafana 看 CPU/内存/磁盘，超标发微信</small></div>
+      <div class="box"><b>备份：每天两份</b><small>凌晨 3 点服务器打包，上午 10 点自动拉回自己电脑，留 14 代；恢复演练真跑过</small></div>
+      <div class="box"><b>重建：Ansible 剧本</b><small>25 个任务写清机器该长什么样，换新机器跑一遍底子就齐，跑两遍第二遍没变化</small></div>
+    </div>
+  </section>
+
+  <footer>杨胜凯 · 深圳职业技术大学云计算技术应用 · 这张图画的是 2026-12-16 项目 60 收官时的样子。</footer>
+</div>
+</body>
+</html>
