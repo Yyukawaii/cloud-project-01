@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """AI 服务器日报: Prometheus 数据 -> DeepSeek 总结 -> ServerChan 微信"""
-import json, os, sys, urllib.parse, urllib.request
+import json, os, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -89,9 +89,13 @@ def send_wechat(env, title, desp):
     key = env.get("SERVERCHAN_SENDKEY")
     if not key:
         print("缺 SERVERCHAN_SENDKEY"); return False
-    data = urllib.parse.urlencode({"title": title, "desp": desp}).encode()
-    with urllib.request.urlopen(f"https://sctapi.ftqq.com/{key}.send", data=data, timeout=30) as r:
-        print(r.read().decode()[:200])
+    data = urllib.parse.urlencode({"title": title, "desp": desp[:4000]}).encode()
+    try:
+        with urllib.request.urlopen(f"https://sctapi.ftqq.com/{key}.send", data=data, timeout=30) as r:
+            print(r.read().decode()[:300])
+    except urllib.error.HTTPError as e:
+        print("ServerChan 报错:", e.code, e.read().decode()[:300])
+        return False
     return True
 
 def main():
