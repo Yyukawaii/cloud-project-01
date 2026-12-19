@@ -554,3 +554,8 @@ docker compose down
 - 任务顺序防锁门：先公钥、再关密码、最后开防火墙且先放行 22
 - 踩坑：腾讯镜像在主 sshd_config 第 5 行写了 PasswordAuthentication yes，排在 Include 前顶掉 drop-in；剧本加任务直接改主配置，sshd -T 验证双 no
 - 剧本成为完整装机清单，换机照着跑
+
+
+
+## 项目 61：AI 服务器日报（2026-12-19）
+每天早上 8 点脚本从 Prometheus 抓内存、CPU、磁盘、负载和流量数据，DeepSeek 写成大白话日报，ServerChan 发到微信。Prometheus 只绑本机 127.0.0.1:9090。踩坑：ServerChan 免费额度每天 5 条被内存告警反复触发吃光，告警阈值 85% 提至 90% 解决。
