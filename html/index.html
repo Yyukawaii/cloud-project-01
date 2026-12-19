@@ -30,6 +30,7 @@
   .count{color:var(--muted);font-size:13px;margin-bottom:8px}
   .noresult{color:var(--muted);display:none}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:32px 0 48px}
+  #topBtn{position:fixed;right:20px;bottom:20px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-size:20px;cursor:pointer;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 </style>
 </head>
 <body>
@@ -136,6 +137,16 @@
   run();
 })();
 </script>
+<button id="topBtn" title="回到顶部">↑</button>
 <footer>© 杨胜凯 · yangshengkai.com</footer>
+<script>
+var topBtn = document.getElementById('topBtn');
+window.addEventListener('scroll', function () {
+  topBtn.style.display = window.scrollY > 400 ? 'block' : 'none';
+});
+topBtn.addEventListener('click', function () {
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+</script>
 </body>
 </html>
