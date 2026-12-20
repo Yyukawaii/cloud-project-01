@@ -50,6 +50,7 @@
     <li>AI 应用开发</li>
   </ul></section>
   <section class="card wide"><h2>我的项目</h2>
+<p id="projectCount"></p>
   <div class="filter"><input id="q" type="search" placeholder="筛选项目，例：K8s、备份..." aria-label="筛选项目"><button id="clear" type="button">清除</button></div>
   <div class="count" id="count"></div>
   <ul id="plist">
@@ -151,6 +152,10 @@ window.addEventListener('scroll', function () {
 topBtn.addEventListener('click', function () {
   window.scrollTo({top: 0, behavior: 'smooth'});
 });
+const items = [...document.querySelectorAll('li')]
+  .filter(li => li.textContent.trim().startsWith('项目'));
+document.getElementById('projectCount').textContent =
+  '一共 ' + items.length + ' 个项目，还在更新中';
 </script>
 </body>
 </html>
