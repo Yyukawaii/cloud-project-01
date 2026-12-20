@@ -35,6 +35,23 @@ jobs:
           registry: registry.yangshengkai.com
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: 构建本地镜像供漏洞扫描
+        uses: docker/build-push-action@v6
+        with:
+          context: rag
+          file: rag/Dockerfile
+          load: true
+          tags: scan-target:latest
+
+      - name: Trivy 漏洞扫描（先报告不拦截）
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: scan-target:latest
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+          ignore-unfixed: true
+
       - name: 构建并推送镜像
         uses: docker/build-push-action@v6
         with:
