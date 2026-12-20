@@ -12,4 +12,6 @@ COPY . .
 RUN hugo --minify && pagefind --site public
 
 FROM nginx:alpine
+# 构建时升级系统包，修掉基础镜像里已知的高危漏洞（项目62 Trivy 门禁）
+RUN apk upgrade --no-cache
 COPY --from=build /src/public /usr/share/nginx/html
