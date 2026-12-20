@@ -559,3 +559,8 @@ docker compose down
 
 ## 项目 61：AI 服务器日报（2026-12-19）
 每天早上 8 点脚本从 Prometheus 抓内存、CPU、磁盘、负载和流量数据，DeepSeek 写成大白话日报，ServerChan 发到微信。Prometheus 只绑本机 127.0.0.1:9090。踩坑：ServerChan 免费额度每天 5 条被内存告警反复触发吃光，告警阈值 85% 提至 90% 解决。
+
+
+
+## 项目 62：CI 漏洞扫描（2026-12-20）
+四条流水线构建后用 Trivy 扫描镜像，CRITICAL/HIGH 漏洞拦截推送；基础镜像构建时 apk upgrade 自动打补丁。第三方 Action 钉 commit SHA。
