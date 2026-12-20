@@ -2,8 +2,8 @@
 # 自动部署脚本 v4：代码有新提交，或任一自研镜像有新版本时，自动更新。
 # 四个自研镜像（nav/blog/guestbook/rag）全部由 GitHub Actions 构建并推送到私有仓库，
 # 服务器只拉取、不构建（项目16 起）。
-# v4（项目31）：每一步检查成败，失败写进日志并微信告警；同一故障连续失败 2 次才告警
-# （躲开一分钟的网络抖动），恢复后发一条恢复通知，同一故障不重复刷屏。
+# v5（2026-12-20）：git fetch 先重试 3 次；同一故障连续失败 5 次才告警，
+# 恢复通知只在告警过之后发，避免网络抖动吃光 ServerChan 免费额度。
 cd /home/ubuntu/cloud-project-01 || exit 1
 
 STATE_FILE=.deploy-state
@@ -28,9 +28,12 @@ note_fail() {
   log "部署失败：$1"
 }
 
-if ! git fetch -q origin main; then
-  note_fail "git fetch 失败（网络或 Gitee 异常）"
-fi
+FETCH_OK=0
+for i in 1 2 3; do
+  if git fetch -q origin main; then FETCH_OK=1; break; fi
+  sleep 5
+done
+[ "$FETCH_OK" = "1" ] || note_fail "git fetch 失败（网络或 Gitee 异常）"
 LOCAL=$(git rev-parse HEAD)
 REMOTE=$(git rev-parse origin/main)
 
@@ -93,7 +96,7 @@ if [ -n "$FAIL" ]; then
     COUNT=1
   fi
   echo "FAIL $COUNT $FAIL" > "$STATE_FILE"
-  if [ "$COUNT" -eq 2 ]; then
+  if [ "$COUNT" -eq 5 ]; then
     alert "🔴 自动部署失败" "失败环节：$FAIL
 
 时间：$(date '+%F %T')
@@ -102,7 +105,7 @@ if [ -n "$FAIL" ]; then
 else
   if [ "${PREV:0:4}" = "FAIL" ]; then
     PREV_COUNT=$(echo "$PREV" | cut -d' ' -f2)
-    if [ "${PREV_COUNT:-0}" -ge 2 ]; then
+    if [ "${PREV_COUNT:-0}" -ge 5 ]; then
       alert "🟢 自动部署已恢复" "之前失败的自动部署已经恢复正常。
 
 时间：$(date '+%F %T')"
