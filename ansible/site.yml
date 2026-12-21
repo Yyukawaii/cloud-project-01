@@ -130,7 +130,7 @@
         groups: docker
         append: true
 
-    - name: 三条定时任务齐全
+    - name: 四条定时任务齐全
       ansible.builtin.lineinfile:
         path: /var/spool/cron/crontabs/ubuntu
         regexp: "{{ item.regexp }}"
@@ -146,6 +146,8 @@
           line: '0 3 * * * /bin/bash /home/ubuntu/cloud-project-01/backup.sh >> /home/ubuntu/backups/backup.log 2>&1'
         - regexp: 'registry-cleanup\.sh'
           line: '30 4 1 * * cd /home/ubuntu/cloud-project-01 && bash registry-cleanup.sh >> /home/ubuntu/registry-cleanup.log 2>&1'
+        - regexp: 'daily-report\.py'
+          line: '0 8 * * * cd ~/cloud-project-01 && python3 daily-report.py >> ~/daily-report.log 2>&1'
 
     - name: ubuntu 的 .ssh 目录存在且权限正确
       ansible.builtin.file:
