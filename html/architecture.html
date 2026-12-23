@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>一台 2 核 2G，跑了 62 个项目 · yangshengkai.com 架构图</title>
+<title>一台 2 核 2G，跑了 63 个项目 · yangshengkai.com 架构图</title>
 <style>
   :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#fafafa;--card:#fff;
     --blue:#2563eb;--teal:#0f766e;--amber:#b45309;--violet:#6d28d9;--rose:#be123c}
@@ -35,11 +35,11 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>一台 2 核 2G，跑了 62 个项目</h1>
-  <p class="sub">腾讯云香港轻量服务器 · yangshengkai.com · 2026-12-02 → 2026-12-20</p>
+  <h1>一台 2 核 2G，跑了 63 个项目</h1>
+  <p class="sub">腾讯云香港轻量服务器 · yangshengkai.com · 2026-12-02 → 2026-12-22</p>
 
   <div class="stats">
-    <div class="stat"><b>62</b><span>个项目 · 博客 60 篇</span></div>
+    <div class="stat"><b>63</b><span>个项目 · 博客 60 篇</span></div>
     <div class="stat"><b>16</b><span>个容器，全部设内存上限</span></div>
     <div class="stat"><b>59 篇</b><span>问答站笔记 · 331 个片段</span></div>
     <div class="stat"><b>7</b><span>个监控项，异常微信喊人</span></div>
@@ -66,7 +66,7 @@
     <h2><i style="background:var(--teal)"></i>应用层 · 访客真正用的东西</h2>
     <p class="hint">每个都是独立容器，坏一个不拖垮其他。</p>
     <div class="grid">
-      <div class="box"><b>导航站</b><small>62 个项目一页看全，带筛选和自动计数，带筛选框</small></div>
+      <div class="box"><b>导航站</b><small>63 个项目一页看全，带筛选和自动计数，带筛选框</small></div>
       <div class="box"><b>博客 Hugo + Pagefind</b><small>60 篇文章，中文站内搜索</small></div>
       <div class="box"><b>留言板（双实例）</b><small>FastAPI，两个窗口负载均衡</small></div>
       <div class="box"><b>笔记问答 RAG</b><small>先查自己的笔记，再让 DeepSeek 回答</small></div>
@@ -90,17 +90,17 @@
 
   <section class="layer">
     <h2><i style="background:var(--violet)"></i>运维层 · 没人盯着也能自己跑</h2>
-    <p class="hint">这一层是 62 个项目里最值钱的部分：发版、监控、备份、重建都有剧本，还会自己写日报。</p>
+    <p class="hint">这一层是 63 个项目里最值钱的部分：发版、监控、备份、重建都有剧本，还会自己写日报。</p>
     <div class="grid">
       <div class="box"><b>发版：push 就上线</b><small>GitHub Actions 先跑测试（留言板 8 个、问答站 10 个），构建后 Trivy 扫漏洞、高危直接拦下（项目 62），再推私有仓库；服务器每分钟自己拉新版，失败微信告警</small></div>
-      <div class="box"><b>监控：两双眼睛</b><small>Uptime Kuma 看站点活没活，Prometheus + Grafana 看 CPU/内存/磁盘，超标发微信</small></div>
+      <div class="box"><b>监控：两双眼睛</b><small>Uptime Kuma 看站点活没活，Prometheus + Grafana 看 CPU/内存/磁盘；三条告警线都防抖，连续失败才发微信，误报不吃额度（项目 63）</small></div>
       <div class="box"><b>备份：每天两份</b><small>凌晨 3 点服务器打包，上午 10 点自动拉回自己电脑，留 14 代；恢复演练真跑过</small></div>
       <div class="box"><b>AI 日报：每天 8 点</b><small>Prometheus 数据喂 DeepSeek，写成大白话报告发微信（项目 61）</small></div>
       <div class="box"><b>重建：Ansible 剧本</b><small>25 个任务写清机器该长什么样，换新机器跑一遍底子就齐，跑两遍第二遍没变化</small></div>
     </div>
   </section>
 
-  <footer>杨胜凯 · 深圳职业技术大学云计算技术应用 · 这张图画的是 2026-12-20 项目 62 收官时的样子。</footer>
+  <footer>杨胜凯 · 深圳职业技术大学云计算技术应用 · 这张图画的是 2026-12-22 项目 63 收官时的样子。</footer>
 </div>
 </body>
 </html>
